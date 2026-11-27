@@ -332,7 +332,7 @@ final class DuckStage: NSObject {
 
     private var desiredFrameRate: Float {
         if prefs.duckStyle == .memeGif, !controller.isSettled {
-            return max(controller.preferredFrameRate, 30)
+            return controller.currentAnimationName == "sleep" ? 15 : 60
         }
         return controller.preferredFrameRate
     }
@@ -358,10 +358,12 @@ final class DuckStage: NSObject {
     @objc private func step(_ link: CADisplayLink) {
         let now = link.timestamp
         let targetFPS = desiredFrameRate
-        // The display link treats the preferred rate as a hint; skip early vsyncs so calm
-        // states really run at their lower frame rate.
-        let budget = 1.0 / Double(max(targetFPS, 1))
-        if let last = lastTimestamp, now - last < budget * 0.9 { return }
+        if targetFPS < 55 {
+            // The display link treats the preferred rate as a hint; skip early vsyncs so calm
+            // states really run at their lower frame rate.
+            let budget = 1.0 / Double(max(targetFPS, 1))
+            if let last = lastTimestamp, now - last < budget * 0.9 { return }
+        }
         let dt = lastTimestamp.map { now - $0 } ?? 1.0 / 60
         lastTimestamp = now
         if debugFrames {
@@ -383,9 +385,14 @@ final class DuckStage: NSObject {
             let anim = controller.currentAnimationName
             if anim == "walk" || anim == "feed" {
                 let stepDist = hypot(nextPos.x - prevPos.x, nextPos.y - prevPos.y)
-                let strideUnits = max(stepDist / max(prefs.pointsPerUnit * view.depthScale, 0.3), 0)
-                // Lock footstep cycle 1:1 with real screen distance traveled so the duck never slides.
-                view.gifPhase += Double(strideUnits / 28.0) * GifDuckRenderer.shared.totalDuration
+                if stepDist > 0.01 {
+                    let strideUnits = stepDist / max(prefs.pointsPerUnit * view.depthScale, 0.3)
+                    // Lock footstep cycle 1:1 with real screen distance traveled so the duck never slides.
+                    view.gifPhase += Double(strideUnits / 28.0) * GifDuckRenderer.shared.totalDuration
+                } else {
+                    // Gently shift weight while turning or pausing mid-walk so it never looks frozen.
+                    view.gifPhase += min(dt, 0.1) * 0.35 * prefs.animationSpeed
+                }
             } else {
                 let rate = GifDuckRenderer.playbackRate(for: anim)
                 view.gifPhase += min(dt, 0.1) * rate * prefs.animationSpeed
@@ -393,13 +400,14 @@ final class DuckStage: NSObject {
         }
         syncWindowFrame()
         view.renderState = controller.renderState
-        view.needsDisplay = true
+        view.applyFrame()
         if !isMouseDown { updateHover(at: NSEvent.mouseLocation) }
 
         let fps = desiredFrameRate
         if fps != currentFrameRate {
             currentFrameRate = fps
-            link.preferredFrameRateRange = CAFrameRateRange(minimum: min(fps, 15), maximum: fps, preferred: fps)
+            let minFPS: Float = fps >= 55 ? 60 : min(fps, 15)
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: minFPS, maximum: fps, preferred: fps)
         }
         if controller.isSettled { stopTicking() }
     }
@@ -611,7 +619,7 @@ final class DuckStage: NSObject {
             refreshBounds(snap: true)
         }
         view.renderState = controller.renderState
-        view.needsDisplay = true
+        view.applyFrame()
         startTickingIfNeeded()
     }
 }

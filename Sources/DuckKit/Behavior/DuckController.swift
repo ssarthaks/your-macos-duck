@@ -374,7 +374,7 @@ public final class DuckController {
         let moveDist = hypot(targetX - world.position.x, (targetY ?? world.position.y) - world.position.y)
         guard moveDist > 10 * ppu else { return nil }
 
-        let midFrac: CGFloat? = (!far && rng.chance(0.3)) ? rng.cg(in: 0.35...0.65) : nil
+        let midFrac: CGFloat? = (!far && rng.chance(0.1)) ? rng.cg(in: 0.35...0.65) : nil
         let midStopX = midFrac.map { world.position.x + (targetX - world.position.x) * $0 }
         let midStopY = midFrac.flatMap { frac in targetY.map { world.position.y + ($0 - world.position.y) * frac } }
         return WalkAnimation(targetX: targetX, targetY: targetY, midStopX: midStopX, midStopY: midStopY,

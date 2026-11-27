@@ -44,7 +44,7 @@ public struct BehaviorEngine {
 
     public static let defaultDefinitions: [BehaviorDefinition] = [
         BehaviorDefinition(.idle, weight: 26, cooldown: 0),
-        BehaviorDefinition(.walk, weight: 34, cooldown: 2.5) { ctx in ctx.canWalk ? max(0, ctx.walkingFrequency) : 0 },
+        BehaviorDefinition(.walk, weight: 36, cooldown: 1.5) { ctx in ctx.canWalk ? max(0, ctx.walkingFrequency) : 0 },
         BehaviorDefinition(.lookAround, weight: 12, cooldown: 8),
         BehaviorDefinition(.peck, weight: 10, cooldown: 10),
         BehaviorDefinition(.sit, weight: 7, cooldown: 40) { ctx in ctx.userIdleSeconds > 120 ? 1.5 : 1 },
@@ -103,8 +103,8 @@ public struct BehaviorEngine {
 
     /// Calm pause before the next activity. `activityFrequency`: 0.3 (calm) … 2 (lively).
     public mutating func restInterval(activityFrequency: Double) -> Double {
-        var base = rng.double(in: 1.8...4.8)
-        if rng.chance(0.12) { base *= rng.double(in: 1.8...2.5) }
+        var base = rng.double(in: 1.0...2.8)
+        if rng.chance(0.1) { base *= rng.double(in: 1.6...2.2) }
         return base * personality.restScale / clamp(activityFrequency, 0.25, 2.5)
     }
 }

@@ -41,7 +41,7 @@ public final class WalkAnimation: DuckAnimation {
     }
 
     public override var isFinished: Bool { stage == .done }
-    public override var frameRate: Float { stage == .pausing || speedMultiplier <= 1.4 ? 30 : 60 }
+    public override var frameRate: Float { stage == .pausing ? 30 : 60 }
 
     public override func begin(world: inout DuckWorld) {
         if abs(targetX - world.position.x) > 1 {
