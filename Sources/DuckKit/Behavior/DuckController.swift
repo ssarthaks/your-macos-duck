@@ -351,8 +351,8 @@ public final class DuckController {
         let ppu = world.pointsPerUnit
         guard span > 30 * ppu else { return nil }
         let profile = engine.personality
-        let minDistance = min(span * 0.5, 50 * ppu)
-        let maxDistance = far ? span : min(span, max(140 * ppu, span * 0.35) * profile.walkDistanceScale)
+        let minDistance = min(span * 0.45, 80 * ppu)
+        let maxDistance = far ? span : min(span, max(240 * ppu, span * 0.55) * profile.walkDistanceScale)
         var dir: CGFloat = rng.chance(0.6) ? world.facing : -world.facing
         if room(toward: dir) < minDistance { dir = -dir }
         let upper = max(minDistance, min(maxDistance, room(toward: dir)))
@@ -365,7 +365,7 @@ public final class DuckController {
             if far {
                 targetY = rng.cg(in: world.minY...world.maxY)
             } else {
-                let maxDY = min(vSpan, max(120 * ppu, vSpan * 0.4) * profile.walkDistanceScale)
+                let maxDY = min(vSpan, max(180 * ppu, vSpan * 0.55) * profile.walkDistanceScale)
                 let dy = rng.cg(in: -maxDY...maxDY)
                 targetY = clamp(world.position.y + dy, world.minY, world.maxY)
             }

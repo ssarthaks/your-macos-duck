@@ -43,11 +43,11 @@ public struct BehaviorEngine {
     public var rng: SplitMix64
 
     public static let defaultDefinitions: [BehaviorDefinition] = [
-        BehaviorDefinition(.idle, weight: 30, cooldown: 0),
-        BehaviorDefinition(.walk, weight: 25, cooldown: 4) { ctx in ctx.canWalk ? max(0, ctx.walkingFrequency) : 0 },
+        BehaviorDefinition(.idle, weight: 26, cooldown: 0),
+        BehaviorDefinition(.walk, weight: 34, cooldown: 2.5) { ctx in ctx.canWalk ? max(0, ctx.walkingFrequency) : 0 },
         BehaviorDefinition(.lookAround, weight: 12, cooldown: 8),
         BehaviorDefinition(.peck, weight: 10, cooldown: 10),
-        BehaviorDefinition(.sit, weight: 8, cooldown: 40) { ctx in ctx.userIdleSeconds > 120 ? 1.5 : 1 },
+        BehaviorDefinition(.sit, weight: 7, cooldown: 40) { ctx in ctx.userIdleSeconds > 120 ? 1.5 : 1 },
         BehaviorDefinition(.preen, weight: 6, cooldown: 30),
         BehaviorDefinition(.jump, weight: 5, cooldown: 45),
         BehaviorDefinition(.excited, weight: 4, cooldown: 90),
@@ -103,8 +103,8 @@ public struct BehaviorEngine {
 
     /// Calm pause before the next activity. `activityFrequency`: 0.3 (calm) … 2 (lively).
     public mutating func restInterval(activityFrequency: Double) -> Double {
-        var base = rng.double(in: 2.5...7.5)
-        if rng.chance(0.15) { base *= rng.double(in: 2...3) }
+        var base = rng.double(in: 1.8...4.8)
+        if rng.chance(0.12) { base *= rng.double(in: 1.8...2.5) }
         return base * personality.restScale / clamp(activityFrequency, 0.25, 2.5)
     }
 }

@@ -17,10 +17,10 @@ public final class WalkAnimation: DuckAnimation {
     private var head = HeadMotion()
     private var glanceTimer: Double = 0
 
-    static let cruise: CGFloat = 30       // units per second
-    static let accel: CGFloat = 45
-    static let decel: CGFloat = 40
-    static let stepLength: CGFloat = 9
+    static let cruise: CGFloat = 48       // units per second
+    static let accel: CGFloat = 72
+    static let decel: CGFloat = 62
+    static let stepLength: CGFloat = 10
 
     /// - Parameters:
     ///   - targetY: Optional vertical destination when roaming freely across the screen.

@@ -73,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.checkFullScreen()
             if initialLaunch {
                 self.stage.perform(.react)
+                self.stage.perform(.wander)
             }
         }
         onboarding?.present()

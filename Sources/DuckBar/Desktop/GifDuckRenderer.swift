@@ -3,8 +3,8 @@ import DuckKit
 import Foundation
 import ImageIO
 
-/// Loads and renders the animated Shuba Duck GIF with pose transforms, alpha hit-testing,
-/// and sleep Z's so it shares the same physics, roaming, and throwing brain as the vector duck.
+/// Loads and renders the animated Shuba Duck GIF with 3D turn squeeze, stride-locked stepping,
+/// dynamic contact shadow, pose transforms, alpha hit-testing, and sleep Z's.
 final class GifDuckRenderer: @unchecked Sendable {
     static let shared = GifDuckRenderer()
 
@@ -157,15 +157,30 @@ final class GifDuckRenderer: @unchecked Sendable {
         return (mask, (minX, maxX, maxY))
     }
 
-    /// Maps an accumulated GIF phase (seconds) and animation name to the frame index to display.
-    func frameIndex(phase: Double, animationName: String) -> Int {
+    /// Maps the current animation state and stride phase to the appropriate GIF frame.
+    /// Grounded idle/resting states plant both feet instead of marching in place.
+    func frameIndex(phase: Double, state: DuckRenderState) -> Int {
         guard !frames.isEmpty else { return 0 }
-        if animationName == "still" || animationName == "sleep" {
-            return 0
+        let anim = state.animationName
+        switch anim {
+        case "still", "sleep":
+            return min(4, frames.count - 1)
+        case "sit":
+            return min(11, frames.count - 1)
+        case "rest", "idle", "lookAround", "preen", "react":
+            // Face toward the viewer/cursor on Frame 11 when attending or reacting; otherwise stand in 3/4 profile (Frame 4).
+            let targetFrame = abs(state.pose.headYaw) > 0.3 ? 11 : 4
+            return min(targetFrame, frames.count - 1)
+        case "walk", "feed":
+            // When paused at a mid-walk stop or turning in place, plant both feet cleanly.
+            if abs(state.pose.tailWag) < 0.015 && abs(state.pose.bob) < 0.05 {
+                let targetFrame = abs(state.pose.headYaw) > 0.3 ? 11 : 4
+                return min(targetFrame, frames.count - 1)
+            }
+        default:
+            break
         }
-        if animationName == "sit" {
-            return min(7, frames.count - 1)
-        }
+
         var t = phase.truncatingRemainder(dividingBy: totalDuration)
         if t < 0 { t += totalDuration }
         var acc = 0.0
@@ -176,14 +191,13 @@ final class GifDuckRenderer: @unchecked Sendable {
         return frames.count - 1
     }
 
-    /// Playback speed multiplier so the GIF duck matches whatever it is currently doing.
+    /// Time-based playback speed for non-walk active animations (dance, held, thrown, etc.).
     static func playbackRate(for animationName: String) -> Double {
         switch animationName {
-        case "still", "sleep", "sit": return 0
-        case "rest", "idle", "lookAround", "preen": return 0.75
-        case "walk", "feed": return 1.25
-        case "react": return 1.5
-        case "excited", "special", "jump": return 1.9
+        case "still", "sleep", "sit", "rest", "idle", "lookAround", "preen": return 0
+        case "walk", "feed": return 0 // Driven by actual travel distance on screen so feet never slip.
+        case "react": return 0
+        case "excited", "special", "jump": return 1.85
         case "held", "throw", "fall": return 2.2
         default: return 1.0
         }
@@ -200,21 +214,32 @@ final class GifDuckRenderer: @unchecked Sendable {
 
     func transform(for state: DuckRenderState, origin: CGPoint, scale: CGFloat) -> CGAffineTransform {
         let pose = state.pose
-        let facingSign: CGFloat = state.facing < 0 ? -1 : 1
-        let isPecking = state.animationName == "peck" || state.animationName == "feed"
+        let anim = state.animationName
+        let isWalking = (anim == "walk" || anim == "feed") && (abs(pose.tailWag) >= 0.015 || abs(pose.bob) >= 0.05)
+        // Smooth 3D turn squeeze through 0 when turning left <-> right.
+        let facing = (state.facing < 0 ? -1 : 1) * (0.38 + 0.62 * min(abs(state.facing), 1))
+        let isPecking = anim == "peck" || anim == "feed"
         let crouchScale = 1 - 0.16 * pose.crouch
-        let breathScale = state.animationName == "sleep" ? (1 + 0.025 * CGFloat(sin(state.time * 1.4))) : 1
+        let isResting = anim == "rest" || anim == "idle" || anim == "lookAround" || anim == "sleep"
+        let breathScale = isResting ? (1 + 0.022 * CGFloat(sin(state.time * 1.8))) : 1
+        let stepLift = isWalking ? max(0, pose.bob) * 2.4 : 0
+        let waddleRoll = isWalking ? pose.tailWag * 0.16 : 0
+        let idleSwayTilt = (anim == "lookAround" || anim == "idle") ? pose.headTilt * 0.35 : 0
 
         var t = CGAffineTransform(translationX: origin.x, y: origin.y)
         t = t.scaledBy(x: scale, y: scale)
-        t = t.scaledBy(x: facingSign, y: 1)
-        t = t.translatedBy(x: pose.shiftX, y: pose.lift)
-        if abs(pose.rotation) > 0.0001 {
+        t = t.scaledBy(x: facing, y: 1)
+        t = t.translatedBy(x: pose.shiftX, y: pose.lift + stepLift)
+
+        let totalRotation = pose.rotation + waddleRoll
+        if abs(totalRotation) > 0.0001 {
             t = t.translatedBy(x: 0, y: Self.heightUnits * 0.45)
-            t = t.rotated(by: pose.rotation)
+            t = t.rotated(by: totalRotation)
             t = t.translatedBy(x: 0, y: -Self.heightUnits * 0.45)
         }
-        let tilt = pose.bodyTilt + (isPecking ? 0.18 * abs(CGFloat(sin(state.time * 7))) : 0)
+
+        let walkLean: CGFloat = isWalking ? 0.08 : 0
+        let tilt = pose.bodyTilt + walkLean + idleSwayTilt + (isPecking && !isWalking ? 0.18 * abs(CGFloat(sin(state.time * 7))) : 0)
         if abs(tilt) > 0.001 {
             t = t.translatedBy(x: 0, y: 16)
             t = t.rotated(by: -tilt)
@@ -232,13 +257,16 @@ final class GifDuckRenderer: @unchecked Sendable {
         guard !frames.isEmpty else {
             return Layout(frameIndex: -1, spriteRect: .zero, transform: .identity)
         }
-        let idx = frameIndex(phase: phase, animationName: state.animationName)
+        let idx = frameIndex(phase: phase, state: state)
         let frame = frames[idx]
         let rect = spriteRect(for: frame)
         let root = transform(for: state, origin: origin, scale: scale)
 
         ctx.saveGState()
         defer { ctx.restoreGState() }
+
+        drawGroundShadow(ctx, state: state, origin: origin, scale: scale)
+
         ctx.concatenate(root)
         ctx.interpolationQuality = .high
         ctx.draw(frame.image, in: rect)
@@ -247,6 +275,18 @@ final class GifDuckRenderer: @unchecked Sendable {
             drawSleepZs(ctx, state: state, topY: rect.maxY)
         }
         return Layout(frameIndex: idx, spriteRect: rect, transform: root)
+    }
+
+    private func drawGroundShadow(_ ctx: CGContext, state: DuckRenderState, origin: CGPoint, scale: CGFloat) {
+        let lift = max(0, state.pose.lift)
+        let shrink = 1 / (1 + lift / 65)
+        let alpha = 0.20 / (1 + lift / 40)
+        let rx = 24 * scale * shrink
+        let ry = 5.5 * scale * shrink
+        ctx.saveGState()
+        ctx.setFillColor(CGColor(gray: 0, alpha: alpha))
+        ctx.fillEllipse(in: CGRect(x: origin.x - rx, y: origin.y - ry * 0.45, width: rx * 2, height: ry * 2))
+        ctx.restoreGState()
     }
 
     private func drawSleepZs(_ ctx: CGContext, state: DuckRenderState, topY: CGFloat) {

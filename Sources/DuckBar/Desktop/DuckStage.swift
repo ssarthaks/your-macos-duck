@@ -40,6 +40,7 @@ final class DuckStage: NSObject {
     private var lastDragSample: (point: CGPoint, time: TimeInterval) = (.zero, 0)
     private var dragVelocity = CGVector.zero
     private var hovering = false
+    private var lastTickPosition: CGPoint?
 
     private struct CanvasMetrics {
         let canvasUnits: CGSize
@@ -299,6 +300,14 @@ final class DuckStage: NSObject {
         let m = metrics
         let size = CGSize(width: m.canvasUnits.width * ppu, height: m.canvasUnits.height * ppu)
         let p = controller.world.position
+        let depthScale: CGFloat
+        if prefs.positioning == .free {
+            let vSpan = max(controller.world.maxY - controller.world.minY, 1)
+            let yNorm = clamp01((p.y - controller.world.minY) / vSpan)
+            depthScale = lerp(1.12, 0.76, yNorm)
+        } else {
+            depthScale = 1.0
+        }
         let backing = panel.backingScaleFactor > 0 ? panel.backingScaleFactor : 2
         let origin = CGPoint(
             x: ((p.x - m.groundAnchor.x * ppu) * backing).rounded() / backing,
@@ -306,6 +315,7 @@ final class DuckStage: NSObject {
         )
         let frame = CGRect(origin: origin, size: size)
         view.scale = ppu
+        view.depthScale = depthScale
         view.duckStyle = prefs.duckStyle
         if panel.frame.size != size {
             panel.setFrame(frame, display: false)
@@ -365,10 +375,21 @@ final class DuckStage: NSObject {
             }
         }
 
+        let prevPos = lastTickPosition ?? controller.world.position
         controller.tick(dt: dt)
+        let nextPos = controller.world.position
+        lastTickPosition = nextPos
         if prefs.duckStyle == .memeGif {
-            let rate = GifDuckRenderer.playbackRate(for: controller.currentAnimationName)
-            view.gifPhase += min(dt, 0.1) * rate * prefs.animationSpeed
+            let anim = controller.currentAnimationName
+            if anim == "walk" || anim == "feed" {
+                let stepDist = hypot(nextPos.x - prevPos.x, nextPos.y - prevPos.y)
+                let strideUnits = max(stepDist / max(prefs.pointsPerUnit * view.depthScale, 0.3), 0)
+                // Lock footstep cycle 1:1 with real screen distance traveled so the duck never slides.
+                view.gifPhase += Double(strideUnits / 28.0) * GifDuckRenderer.shared.totalDuration
+            } else {
+                let rate = GifDuckRenderer.playbackRate(for: anim)
+                view.gifPhase += min(dt, 0.1) * rate * prefs.animationSpeed
+            }
         }
         syncWindowFrame()
         view.renderState = controller.renderState

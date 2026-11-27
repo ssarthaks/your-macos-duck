@@ -68,6 +68,7 @@ final class PreviewModel: ObservableObject {
         last = date
         controller.tick(dt: dt)
         let rate = GifDuckRenderer.playbackRate(for: controller.currentAnimationName)
-        gifPhase += dt * max(rate, 0.75) * speed
+        let activeRate = rate > 0 ? rate : (controller.currentAnimationName == "walk" ? 1.35 : 0.85)
+        gifPhase += dt * activeRate * speed
     }
 }

@@ -8,6 +8,7 @@ final class DuckView: NSView {
     var duckStyle: DuckStyle = .memeGif
     var gifPhase: Double = 0
     var scale: CGFloat = 1
+    var depthScale: CGFloat = 1
     weak var stage: DuckStage?
 
     private let vectorRenderer = DuckRenderer()
@@ -53,13 +54,14 @@ final class DuckView: NSView {
         guard let ctx = bitmap else { return }
         ctx.clear(CGRect(x: 0, y: 0, width: width, height: height))
         let pixelScale = scale * backing
+        let drawScale = pixelScale * depthScale
         let pointScaleAdjust = CGAffineTransform(scaleX: 1 / backing, y: 1 / backing)
 
         switch duckStyle {
         case .memeGif:
             let anchor = GifDuckRenderer.groundAnchor
             let origin = CGPoint(x: anchor.x * pixelScale, y: anchor.y * pixelScale)
-            let drawn = gifRenderer.draw(in: ctx, state: renderState, phase: gifPhase, origin: origin, scale: pixelScale)
+            let drawn = gifRenderer.draw(in: ctx, state: renderState, phase: gifPhase, origin: origin, scale: drawScale)
             gifLayoutCache = GifDuckRenderer.Layout(
                 frameIndex: drawn.frameIndex,
                 spriteRect: drawn.spriteRect,
@@ -68,7 +70,7 @@ final class DuckView: NSView {
             vectorLayoutCache = nil
         case .classicVector:
             let origin = CGPoint(x: DuckRenderer.groundAnchor.x * pixelScale, y: DuckRenderer.groundAnchor.y * pixelScale)
-            var drawn = vectorRenderer.draw(in: ctx, state: renderState, origin: origin, scale: pixelScale)
+            var drawn = vectorRenderer.draw(in: ctx, state: renderState, origin: origin, scale: drawScale)
             // Keep hit testing in view points rather than pixels.
             drawn.rootTransform = drawn.rootTransform.concatenating(pointScaleAdjust)
             vectorLayoutCache = drawn
