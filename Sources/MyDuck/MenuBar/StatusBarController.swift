@@ -32,8 +32,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         if let button = item.button {
             button.image = MenuBarIcon.make()
             button.imagePosition = .imageOnly
-            button.setAccessibilityTitle("DuckBar")
-            button.toolTip = "DuckBar"
+            button.setAccessibilityTitle("MyDuck")
+            button.toolTip = "MyDuck"
         }
 
         let menu = NSMenu()
@@ -90,7 +90,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         settings.target = self
         menu.addItem(settings)
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit DuckBar", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit MyDuck", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
         item.menu = menu
@@ -183,7 +183,7 @@ enum MenuBarIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "DuckBar"
+        image.accessibilityDescription = "MyDuck"
         return image
     }
 }

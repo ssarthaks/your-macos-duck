@@ -246,9 +246,9 @@ struct GeneralPane: View {
             }
             Section {
                 VStack(spacing: 4) {
-                    Text("DuckBar \(Self.version)")
+                    Text("MyDuck \(Self.version)")
                         .font(.headline)
-                    Text("DuckBar is not supposed to help you work.\nIt’s supposed to make working a little more enjoyable.")
+                    Text("MyDuck is not supposed to help you work.\nIt’s supposed to make working a little more enjoyable.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

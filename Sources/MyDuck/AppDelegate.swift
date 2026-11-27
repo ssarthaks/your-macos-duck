@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stage?.savePosition()
     }
 
-    /// Launching DuckBar again (e.g. from Finder or Spotlight) opens its settings or onboarding.
+    /// Launching MyDuck again (e.g. from Finder or Spotlight) opens its settings or onboarding.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !prefs.hasCompletedOnboarding {
             showOnboarding(initialLaunch: true)

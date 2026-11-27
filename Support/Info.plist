@@ -5,17 +5,17 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>DuckBar</string>
+	<string>MyDuck</string>
 	<key>CFBundleExecutable</key>
-	<string>DuckBar</string>
+	<string>MyDuck</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.ssarthaks.duckbar</string>
+	<string>io.github.ssarthaks.myduck</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>DuckBar</string>
+	<string>MyDuck</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

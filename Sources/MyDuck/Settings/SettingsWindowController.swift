@@ -30,7 +30,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
         let window = NSWindow(contentViewController: tabs)
         window.styleMask = [.titled, .closable]
-        window.title = "DuckBar Settings"
+        window.title = "MyDuck Settings"
         window.isReleasedWhenClosed = false
         window.toolbarStyle = .preference
         super.init(window: window)

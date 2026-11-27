@@ -82,7 +82,7 @@ final class DuckView: NSView {
 
         setAccessibilityElement(true)
         setAccessibilityRole(.image)
-        setAccessibilityLabel("DuckBar duck")
+        setAccessibilityLabel("MyDuck duck")
     }
 
     @available(*, unavailable)

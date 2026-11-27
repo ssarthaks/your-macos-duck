@@ -12,7 +12,7 @@ final class LaunchAtLogin: ObservableObject {
     func refresh() {
         let status = SMAppService.mainApp.status
         isEnabled = status == .enabled || status == .requiresApproval
-        message = status == .requiresApproval ? "Approve DuckBar in System Settings › General › Login Items." : nil
+        message = status == .requiresApproval ? "Approve MyDuck in System Settings › General › Login Items." : nil
     }
 
     func setEnabled(_ enabled: Bool) {
@@ -27,7 +27,7 @@ final class LaunchAtLogin: ObservableObject {
             refresh()
             message = Bundle.main.bundleURL.pathExtension == "app"
                 ? "Couldn’t change the login item: \(error.localizedDescription)"
-                : "Launch at login is available when DuckBar runs from its app bundle."
+                : "Launch at login is available when MyDuck runs from its app bundle."
         }
     }
 }

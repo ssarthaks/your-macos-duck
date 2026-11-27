@@ -1,14 +1,14 @@
-# DuckBar
+# MyDuck
 
-A tiny, chaotic desktop duck for macOS that walks anywhere across your screen, dances, naps, quacks, and bounces off your screen edges when you throw it.
+A tiny, chaotic desktop duck buddy for macOS that walks anywhere across your screen, dances, naps, quacks, and bounces off your screen edges when you throw it. Just a fun project to have a buddy on your screen while you work.
 
 ## Install with Homebrew
 
 ```bash
-brew install --cask ssarthaks/tap/duckbar
+brew install --cask ssarthaks/tap/myduck
 ```
 
-> **First launch:** DuckBar is ad-hoc signed without an Apple Developer ID certificate yet. If macOS blocks the first launch, open **System Settings → Privacy & Security**, scroll down to DuckBar, and click **Open Anyway**.
+> **First launch:** MyDuck is ad-hoc signed without an Apple Developer ID certificate yet. If macOS blocks the first launch, open **System Settings → Privacy & Security**, scroll down to MyDuck, and click **Open Anyway**.
 
 ## Features
 

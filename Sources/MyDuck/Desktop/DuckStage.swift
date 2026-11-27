@@ -17,8 +17,8 @@ final class DuckStage: NSObject {
     private var displayLink: CADisplayLink?
     private var lastTimestamp: CFTimeInterval?
     private var currentFrameRate: Float = 0
-    /// Set DUCKBAR_DEBUG=1 to log the effective frame rate.
-    private let debugFrames = ProcessInfo.processInfo.environment["DUCKBAR_DEBUG"] != nil
+    /// Set MYDUCK_DEBUG=1 to log the effective frame rate.
+    private let debugFrames = ProcessInfo.processInfo.environment["MYDUCK_DEBUG"] != nil
     private var debugFrameCount = 0
     private var debugWindowStart: CFTimeInterval = 0
     private var cancellables = Set<AnyCancellable>()
@@ -245,7 +245,7 @@ final class DuckStage: NSObject {
         panel.acceptsMouseMovedEvents = true
         panel.becomesKeyOnlyIfNeeded = true
         panel.isExcludedFromWindowsMenu = true
-        panel.title = "DuckBar"
+        panel.title = "MyDuck"
         applyLevel()
     }
 
@@ -404,7 +404,7 @@ final class DuckStage: NSObject {
         if debugFrames {
             debugFrameCount += 1
             if now - debugWindowStart >= 5 {
-                let line = String(format: "DuckBar: %.1f fps (requested %.0f) %@\n", Double(debugFrameCount) / (now - debugWindowStart),
+                let line = String(format: "MyDuck: %.1f fps (requested %.0f) %@\n", Double(debugFrameCount) / (now - debugWindowStart),
                                   currentFrameRate, controller.currentAnimationName)
                 FileHandle.standardError.write(Data(line.utf8))
                 debugFrameCount = 0

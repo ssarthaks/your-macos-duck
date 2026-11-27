@@ -2,17 +2,17 @@
 import PackageDescription
 
 let package = Package(
-    name: "DuckBar",
+    name: "MyDuck",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "DuckBar", targets: ["DuckBar"]),
+        .executable(name: "MyDuck", targets: ["MyDuck"]),
     ],
     targets: [
         // Character design, animation, and behavior. Pure CoreGraphics/Foundation so it is easy to test.
         .target(name: "DuckKit"),
         // The macOS app: desktop panel, menubar, settings, sound, system integration.
         .executableTarget(
-            name: "DuckBar",
+            name: "MyDuck",
             dependencies: ["DuckKit"],
             resources: [.process("Resources")]
         ),

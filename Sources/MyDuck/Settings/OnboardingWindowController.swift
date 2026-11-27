@@ -19,7 +19,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "Welcome to DuckBar"
+        window.title = "Welcome to MyDuck"
         window.isReleasedWhenClosed = false
         super.init(window: window)
 

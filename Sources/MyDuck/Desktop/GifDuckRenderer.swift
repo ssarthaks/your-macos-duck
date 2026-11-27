@@ -112,7 +112,7 @@ final class GifDuckRenderer: @unchecked Sendable {
         if let mainURL = Bundle.main.url(forResource: "shuba-duck", withExtension: "gif") {
             return mainURL
         }
-        if let resourceBundleURL = Bundle.main.url(forResource: "DuckBar_DuckBar", withExtension: "bundle"),
+        if let resourceBundleURL = Bundle.main.url(forResource: "MyDuck_MyDuck", withExtension: "bundle"),
            let bundle = Bundle(url: resourceBundleURL),
            let url = bundle.url(forResource: "shuba-duck", withExtension: "gif") {
             return url
