@@ -103,7 +103,7 @@ final class Preferences: ObservableObject {
         self.defaults = defaults
         defaults.register(defaults: [
             Key.hasCompletedOnboarding: false,
-            Key.duckStyle: DuckStyle.memeGif.rawValue,
+            Key.duckStyle: DuckStyle.white3D.rawValue,
             Key.personality: DuckPersonality.standard.rawValue,
             Key.autonomous: true,
             Key.activityFrequency: 1.0,
@@ -121,7 +121,7 @@ final class Preferences: ObservableObject {
             Key.pauseWhenInactive: true,
         ])
         hasCompletedOnboarding = defaults.bool(forKey: Key.hasCompletedOnboarding)
-        duckStyle = DuckStyle(rawValue: defaults.string(forKey: Key.duckStyle) ?? "") ?? .memeGif
+        duckStyle = DuckStyle(rawValue: defaults.string(forKey: Key.duckStyle) ?? "") ?? .white3D
         personality = DuckPersonality(rawValue: defaults.string(forKey: Key.personality) ?? "") ?? .standard
         autonomousBehavior = defaults.bool(forKey: Key.autonomous)
         activityFrequency = clamp(defaults.double(forKey: Key.activityFrequency), 0.3, 2.0)

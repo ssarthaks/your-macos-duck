@@ -129,10 +129,10 @@ private struct DuckStyleRow: View {
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(
-                                style == .memeGif ? Color.accentColor.opacity(0.16) : Color.secondary.opacity(0.14),
+                                style == .white3D ? Color.accentColor.opacity(0.16) : Color.secondary.opacity(0.14),
                                 in: Capsule()
                             )
-                            .foregroundStyle(style == .memeGif ? Color.accentColor : .secondary)
+                            .foregroundStyle(style == .white3D ? Color.accentColor : .secondary)
                     }
                     Text(style.tagline)
                         .font(.caption)

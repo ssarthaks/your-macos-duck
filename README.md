@@ -13,7 +13,7 @@ brew install --cask ssarthaks/tap/duckbar
 ## Features
 
 - **Two Ducks to Choose From (First-Launch Picker & Settings):**
-  - **Shuba Duck (Primary):** The iconic animated dancing meme duck.
+  - **3D White Duck (Primary):** Real-time SceneKit 3D duck model with lighting, soft 3D ground shadows, 3D head turns, and expressive animations.
   - **Cozy Duckling (Secondary):** Procedural vector duckling with smooth skeletal animation and moods.
 - **Click & Throw Physics:** Grab your duck and flick it across the screen — it tumbles mid-air, bounces off walls, ceiling, and floor, skids to a stop, and gets dizzy on hard bonks.
 - **Roam Anywhere on Screen:** Let the duck wander freely anywhere across your desktop (or keep it walking along the Dock).

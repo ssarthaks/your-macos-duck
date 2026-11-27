@@ -11,11 +11,7 @@ let package = Package(
         // Character design, animation, and behavior. Pure CoreGraphics/Foundation so it is easy to test.
         .target(name: "DuckKit"),
         // The macOS app: desktop panel, menubar, settings, sound, system integration.
-        .executableTarget(
-            name: "DuckBar",
-            dependencies: ["DuckKit"],
-            resources: [.process("Resources")]
-        ),
+        .executableTarget(name: "DuckBar", dependencies: ["DuckKit"]),
         // Developer tool: renders animation contact sheets and the app icon.
         .executableTarget(name: "duck-snapshot", dependencies: ["DuckKit"], path: "Tools/duck-snapshot"),
         .testTarget(name: "DuckKitTests", dependencies: ["DuckKit"]),

@@ -40,7 +40,6 @@ final class DuckStage: NSObject {
     private var lastDragSample: (point: CGPoint, time: TimeInterval) = (.zero, 0)
     private var dragVelocity = CGVector.zero
     private var hovering = false
-    private var lastTickPosition: CGPoint?
 
     private struct CanvasMetrics {
         let canvasUnits: CGSize
@@ -51,12 +50,12 @@ final class DuckStage: NSObject {
 
     private var metrics: CanvasMetrics {
         switch prefs.duckStyle {
-        case .memeGif:
+        case .white3D:
             CanvasMetrics(
-                canvasUnits: GifDuckRenderer.canvasUnits,
-                groundAnchor: GifDuckRenderer.groundAnchor,
-                halfWidthUnits: GifDuckRenderer.halfWidthUnits,
-                heightUnits: GifDuckRenderer.heightUnits
+                canvasUnits: Duck3DScene.canvasUnits,
+                groundAnchor: Duck3DScene.groundAnchor,
+                halfWidthUnits: Duck3DScene.halfWidthUnits,
+                heightUnits: Duck3DScene.heightUnits
             )
         case .classicVector:
             CanvasMetrics(
@@ -331,10 +330,7 @@ final class DuckStage: NSObject {
     private var canTick: Bool { isUserVisible && !isFullScreenHidden && !isSystemInactive && !isOccluded }
 
     private var desiredFrameRate: Float {
-        if prefs.duckStyle == .memeGif, !controller.isSettled {
-            return controller.currentAnimationName == "sleep" ? 15 : 60
-        }
-        return controller.preferredFrameRate
+        controller.preferredFrameRate
     }
 
     private func startTickingIfNeeded() {
@@ -377,27 +373,7 @@ final class DuckStage: NSObject {
             }
         }
 
-        let prevPos = lastTickPosition ?? controller.world.position
         controller.tick(dt: dt)
-        let nextPos = controller.world.position
-        lastTickPosition = nextPos
-        if prefs.duckStyle == .memeGif {
-            let anim = controller.currentAnimationName
-            if anim == "walk" || anim == "feed" {
-                let stepDist = hypot(nextPos.x - prevPos.x, nextPos.y - prevPos.y)
-                if stepDist > 0.01 {
-                    let strideUnits = stepDist / max(prefs.pointsPerUnit * view.depthScale, 0.3)
-                    // Lock footstep cycle 1:1 with real screen distance traveled so the duck never slides.
-                    view.gifPhase += Double(strideUnits / 28.0) * GifDuckRenderer.shared.totalDuration
-                } else {
-                    // Gently shift weight while turning or pausing mid-walk so it never looks frozen.
-                    view.gifPhase += min(dt, 0.1) * 0.35 * prefs.animationSpeed
-                }
-            } else {
-                let rate = GifDuckRenderer.playbackRate(for: anim)
-                view.gifPhase += min(dt, 0.1) * rate * prefs.animationSpeed
-            }
-        }
         syncWindowFrame()
         view.renderState = controller.renderState
         view.applyFrame()
@@ -536,7 +512,7 @@ final class DuckStage: NSObject {
         }
 
         menu.addItem(.separator())
-        let otherStyle: DuckStyle = prefs.duckStyle == .memeGif ? .classicVector : .memeGif
+        let otherStyle: DuckStyle = prefs.duckStyle == .white3D ? .classicVector : .white3D
         let switchDuck = NSMenuItem(title: "Switch to \(otherStyle.displayName)", action: #selector(contextSwitchStyle), keyEquivalent: "")
         switchDuck.target = self
         menu.addItem(switchDuck)
@@ -558,7 +534,7 @@ final class DuckStage: NSObject {
     @objc private func contextFeed() { feedNearby() }
     @objc private func contextSleep() { perform(isAsleep ? .wake : .sleep) }
     @objc private func contextSwitchStyle() {
-        prefs.duckStyle = prefs.duckStyle == .memeGif ? .classicVector : .memeGif
+        prefs.duckStyle = prefs.duckStyle == .white3D ? .classicVector : .white3D
     }
     @objc private func contextSettings() { onOpenSettings?() }
     @objc private func contextHide() { hide() }

@@ -172,7 +172,7 @@ struct ControllerTests {
     }
 
     @Test func duckStylesHavePrimaryAndSecondaryOptions() {
-        #expect(DuckStyle.allCases.first == .memeGif)
+        #expect(DuckStyle.allCases.first == .white3D)
         #expect(DuckStyle.allCases.contains(.classicVector))
     }
 }

@@ -142,10 +142,10 @@ private struct DuckStyleCard: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(
-                            style == .memeGif ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.16),
+                            style == .white3D ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.16),
                             in: Capsule()
                         )
-                        .foregroundStyle(style == .memeGif ? Color.accentColor : .secondary)
+                        .foregroundStyle(style == .white3D ? Color.accentColor : .secondary)
                     Spacer()
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
