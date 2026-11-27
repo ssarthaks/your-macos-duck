@@ -14,7 +14,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         self.onComplete = onComplete
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 720, height: 495),
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 530),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -100,6 +100,23 @@ private struct OnboardingView: View {
                     .labelsHidden()
                     .pickerStyle(.segmented)
                     .frame(width: 300)
+                }
+
+                HStack {
+                    Text("Duck size")
+                        .font(.callout.weight(.medium))
+                    Spacer()
+                    Picker("Duck size", selection: Binding(
+                        get: { prefs.sizePreset ?? .regular },
+                        set: { prefs.duckSize = $0.rawValue }
+                    )) {
+                        ForEach(DuckSizePreset.allCases) { preset in
+                            Text(preset.title).tag(preset)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(width: 340)
                 }
 
                 Toggle("Play cute quack sounds when clicked or thrown", isOn: $prefs.soundEnabled)

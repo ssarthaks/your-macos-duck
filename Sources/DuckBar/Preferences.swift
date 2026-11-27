@@ -28,6 +28,28 @@ enum ScreenPositioning: String, CaseIterable, Identifiable {
     }
 }
 
+enum DuckSizePreset: Double, CaseIterable, Identifiable {
+    case tiny = 36
+    case mini = 45
+    case small = 54
+    case compact = 63
+    case regular = 72
+
+    var id: Double { rawValue }
+
+    var title: String {
+        switch self {
+        case .tiny: "Tiny"
+        case .mini: "Mini"
+        case .small: "Small"
+        case .compact: "Compact"
+        case .regular: "Default"
+        }
+    }
+
+    var menuTitle: String { "\(title) (\(Int(rawValue)) pt)" }
+}
+
 enum DisplayPreference: String, CaseIterable, Identifiable {
     /// Stays on whichever display it is on; drag it to move between displays.
     case current
@@ -77,7 +99,7 @@ final class Preferences: ObservableObject {
         static let savedPosition = "savedPosition"
     }
 
-    static let sizeRange: ClosedRange<Double> = 44...160
+    static let sizeRange: ClosedRange<Double> = 36...160
     static let speedRange: ClosedRange<Double> = 0.5...1.6
 
     @Published var hasCompletedOnboarding: Bool { didSet { defaults.set(hasCompletedOnboarding, forKey: Key.hasCompletedOnboarding) } }
@@ -160,6 +182,7 @@ final class Preferences: ObservableObject {
 
     /// Duck points per rig unit for the chosen size.
     var pointsPerUnit: CGFloat { CGFloat(duckSize) / 100 }
+    var sizePreset: DuckSizePreset? { DuckSizePreset.allCases.first { abs($0.rawValue - duckSize) < 0.5 } }
 
     var duckConfig: DuckConfig {
         var c = DuckConfig()

@@ -589,6 +589,18 @@ final class DuckStage: NSObject {
         switchDuck.submenu = switchMenu
         menu.addItem(switchDuck)
 
+        let sizeMenuItem = NSMenuItem(title: "Duck Size", action: nil, keyEquivalent: "")
+        let sizeMenu = NSMenu()
+        for preset in DuckSizePreset.allCases {
+            let option = NSMenuItem(title: preset.menuTitle, action: #selector(contextChooseSize(_:)), keyEquivalent: "")
+            option.target = self
+            option.representedObject = preset.rawValue
+            option.state = abs(preset.rawValue - prefs.duckSize) < 0.5 ? .on : .off
+            sizeMenu.addItem(option)
+        }
+        sizeMenuItem.submenu = sizeMenu
+        menu.addItem(sizeMenuItem)
+
         let screenArea = NSMenuItem(title: "Screen Area", action: nil, keyEquivalent: "")
         let areaMenu = NSMenu()
         for mode in ScreenPositioning.allCases {
@@ -622,6 +634,10 @@ final class DuckStage: NSObject {
     @objc private func contextChooseStyle(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let style = DuckStyle(rawValue: raw) else { return }
         prefs.duckStyle = style
+    }
+    @objc private func contextChooseSize(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? Double else { return }
+        prefs.duckSize = value
     }
     @objc private func contextChoosePositioning(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let mode = ScreenPositioning(rawValue: raw) else { return }

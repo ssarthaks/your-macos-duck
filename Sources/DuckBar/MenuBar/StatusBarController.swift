@@ -19,6 +19,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private let feedItem = NSMenuItem(title: "Drop a Snack", action: #selector(feed), keyEquivalent: "")
     private let sleepItem = NSMenuItem(title: "Make Duck Sleep", action: #selector(toggleSleep), keyEquivalent: "")
     private let duckStyleItem = NSMenuItem(title: "Duck Style", action: nil, keyEquivalent: "")
+    private let duckSizeItem = NSMenuItem(title: "Duck Size", action: nil, keyEquivalent: "")
     private let positioningItem = NSMenuItem(title: "Screen Area", action: nil, keyEquivalent: "")
     private let personalityItem = NSMenuItem(title: "Personality", action: nil, keyEquivalent: "")
 
@@ -40,7 +41,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         menu.autoenablesItems = false
         for entry in [visibilityItem, pauseItem, .separator(), stayInPlaceItem, stayAwakeItem,
                       .separator(), flingItem, wanderItem, danceItem, feedItem, sleepItem,
-                      .separator(), duckStyleItem, positioningItem, personalityItem] {
+                      .separator(), duckStyleItem, duckSizeItem, positioningItem, personalityItem] {
             entry.target = self
             menu.addItem(entry)
         }
@@ -54,6 +55,15 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             styleMenu.addItem(option)
         }
         duckStyleItem.submenu = styleMenu
+
+        let sizeMenu = NSMenu()
+        for preset in DuckSizePreset.allCases {
+            let option = NSMenuItem(title: preset.menuTitle, action: #selector(chooseSize(_:)), keyEquivalent: "")
+            option.target = self
+            option.representedObject = preset.rawValue
+            sizeMenu.addItem(option)
+        }
+        duckSizeItem.submenu = sizeMenu
 
         let positioningMenu = NSMenu()
         for mode in ScreenPositioning.allCases {
@@ -104,6 +114,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         for option in duckStyleItem.submenu?.items ?? [] {
             option.state = (option.representedObject as? String) == prefs.duckStyle.rawValue ? .on : .off
         }
+        for option in duckSizeItem.submenu?.items ?? [] {
+            let value = option.representedObject as? Double
+            option.state = value.map { abs($0 - prefs.duckSize) < 0.5 } == true ? .on : .off
+        }
         for option in positioningItem.submenu?.items ?? [] {
             option.state = (option.representedObject as? String) == prefs.positioning.rawValue ? .on : .off
         }
@@ -130,6 +144,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     @objc private func chooseStyle(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let style = DuckStyle(rawValue: raw) else { return }
         prefs.duckStyle = style
+    }
+
+    @objc private func chooseSize(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? Double else { return }
+        prefs.duckSize = value
     }
 
     @objc private func choosePositioning(_ sender: NSMenuItem) {

@@ -96,6 +96,19 @@ struct AppearancePane: View {
                 }
             }
             Section("Size & Motion") {
+                LabeledContent("Quick size") {
+                    Picker("Quick size", selection: Binding<DuckSizePreset?>(
+                        get: { prefs.sizePreset },
+                        set: { if let preset = $0 { prefs.duckSize = preset.rawValue } }
+                    )) {
+                        ForEach(DuckSizePreset.allCases) { preset in
+                            Text(preset.title).tag(DuckSizePreset?.some(preset))
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(width: 290)
+                }
                 LabeledSlider(title: "Size", value: $prefs.duckSize, range: Preferences.sizeRange, low: "Small", high: "Large")
                 LabeledSlider(title: "Animation speed", value: $prefs.animationSpeed, range: Preferences.speedRange, low: "Relaxed", high: "Brisk")
             }
