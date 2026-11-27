@@ -5,13 +5,15 @@ public struct BehaviorContext: Equatable, Sendable {
     public var userIdleSeconds: Double
     public var hour: Int
     public var canWalk: Bool
+    public var canSleep: Bool
     /// User setting: 0 = never walk, 1 = normal, 2 = walk a lot.
     public var walkingFrequency: Double
 
-    public init(userIdleSeconds: Double = 0, hour: Int = 12, canWalk: Bool = true, walkingFrequency: Double = 1) {
+    public init(userIdleSeconds: Double = 0, hour: Int = 12, canWalk: Bool = true, canSleep: Bool = true, walkingFrequency: Double = 1) {
         self.userIdleSeconds = userIdleSeconds
         self.hour = hour
         self.canWalk = canWalk
+        self.canSleep = canSleep
         self.walkingFrequency = walkingFrequency
     }
 }
@@ -52,6 +54,7 @@ public struct BehaviorEngine {
         BehaviorDefinition(.jump, weight: 5, cooldown: 45),
         BehaviorDefinition(.excited, weight: 4, cooldown: 90),
         BehaviorDefinition(.sleep, weight: 3, cooldown: 300) { ctx in
+            guard ctx.canSleep else { return 0 }
             var m = 1.0
             if ctx.userIdleSeconds > 180 { m *= 8 }
             if ctx.hour >= 23 || ctx.hour < 6 { m *= 2.5 }

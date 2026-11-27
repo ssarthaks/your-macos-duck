@@ -17,7 +17,7 @@ brew install --cask ssarthaks/tap/duckbar
   - **Yellow Duckling (Secondary):** Procedural vector duckling with smooth skeletal animation and moods.
   - **3D White Duck (Ternary):** Real-time SceneKit 3D duck model with lighting, soft 3D ground shadows, and expressive animations.
 - **Click & Throw Physics:** Grab your duck and flick it across the screen — it tumbles mid-air, bounces off walls, ceiling, and floor, skids to a stop, and gets dizzy on hard bonks.
-- **Roam Anywhere on Screen:** Let the duck wander freely anywhere across your desktop (or keep it walking along the Dock).
+- **Roam Anywhere, Top/Bottom Strip, or Stay Put:** Let the duck wander freely across your desktop, pace left and right along the top or bottom of the screen, or toggle **Stay in Place (Don't Roam)** and **Keep Duck Awake (Don't Sleep)** from onboarding, the menubar, right-click menu, or Settings.
 - **Funny Timepass Antics:** Poke it repeatedly for a dramatic flip-fling, double-click for a spin dance, right-click for **Fling Duck!**, **Drop a Snack**, or **Switch Duck**, and toggle synthesized quacks.
 - **Polite macOS Citizen:** Lives in the menubar, hides in full-screen apps, pauses when your Mac sleeps or locks, and supports multi-display setups.
 

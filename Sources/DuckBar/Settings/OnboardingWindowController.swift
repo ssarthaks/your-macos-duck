@@ -14,7 +14,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         self.onComplete = onComplete
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 720, height: 440),
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 495),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -94,15 +94,23 @@ private struct OnboardingView: View {
                     Spacer()
                     Picker("Walking area", selection: $prefs.positioning) {
                         ForEach(ScreenPositioning.allCases) { mode in
-                            Text(mode.title).tag(mode)
+                            Text(mode.shortTitle).tag(mode)
                         }
                     }
                     .labelsHidden()
                     .pickerStyle(.segmented)
-                    .frame(width: 290)
+                    .frame(width: 300)
                 }
 
                 Toggle("Play cute quack sounds when clicked or thrown", isOn: $prefs.soundEnabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .font(.callout)
+
+                Toggle("Stay in place (don't roam around screen)", isOn: $prefs.stayInPlace)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .font(.callout)
+
+                Toggle("Keep duck awake (don't fall asleep)", isOn: $prefs.stayAwake)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .font(.callout)
             }

@@ -29,6 +29,10 @@ public struct DuckConfig: Equatable {
     public var personality: DuckPersonality = .standard
     /// When true, the duck only keeps walking or falls asleep (no eating, sitting, or idle standing).
     public var walkOrSleepOnly = false
+    /// When false, the duck stays at its current spot and will not walk or roam around the screen.
+    public var allowRoaming = true
+    /// When false, the duck never falls asleep on its own or via sleep requests.
+    public var allowSleep = true
 
     public init() {}
 }
@@ -42,6 +46,8 @@ public final class DuckController {
     public var config: DuckConfig {
         didSet {
             if oldValue.personality != config.personality { engine.personality = config.personality.profile }
+            if oldValue.allowRoaming && !config.allowRoaming { stopRoaming() }
+            if oldValue.allowSleep && !config.allowSleep { stopSleeping() }
         }
     }
     public var onEvent: ((DuckEvent) -> Void)?
@@ -144,11 +150,16 @@ public final class DuckController {
                 play(ReactAnimation(intensity: pokeStreak), resting: false, blend: 0.08)
                 return
             }
+        case .wander:
+            guard config.allowRoaming else { return }
+        case .sleep:
+            guard config.allowSleep else { return }
         case .wake:
             guard isAsleep else { return }
         case .feed, .feedAt:
             guard !config.walkOrSleepOnly else { return }
         case .flee:
+            guard config.allowRoaming else { return }
             queue.removeAll { if case .flee = $0 { return true } else { return false } }
             queue.insert(request, at: 0)
             return
@@ -270,9 +281,11 @@ public final class DuckController {
             if config.walkOrSleepOnly {
                 let ctx = behaviorContext()
                 let lastWasSleep = currentAnimationName == "sleep"
-                let wantsSleep = !lastWasSleep && (ctx.userIdleSeconds > 180 ? rng.chance(0.45) : rng.chance(0.10))
-                if wantsSleep || !ctx.canWalk || config.walkingFrequency <= 0.01 {
+                let wantsSleep = config.allowSleep && !lastWasSleep && (ctx.userIdleSeconds > 180 ? rng.chance(0.45) : rng.chance(0.10))
+                if wantsSleep {
                     startActivity(.sleep)
+                } else if !ctx.canWalk || config.walkingFrequency <= 0.01 {
+                    play(IdleAnimation(duration: rng.double(in: 6...14)), resting: false, blend: 0.25)
                 } else {
                     startActivity(.walk)
                 }
@@ -290,9 +303,34 @@ public final class DuckController {
         BehaviorContext(
             userIdleSeconds: userIdleSeconds(),
             hour: currentHour(),
-            canWalk: world.maxX - world.minX > 40 * world.pointsPerUnit,
-            walkingFrequency: config.walkingFrequency
+            canWalk: config.allowRoaming && world.maxX - world.minX > 40 * world.pointsPerUnit,
+            canSleep: config.allowSleep,
+            walkingFrequency: config.allowRoaming ? config.walkingFrequency : 0
         )
+    }
+
+    private func stopRoaming() {
+        queue.removeAll {
+            switch $0 {
+            case .wander, .flee: return true
+            default: return false
+            }
+        }
+        fleeing = false
+        if !isDragging, animator.current is WalkAnimation || currentAnimationName == "feed" {
+            let fallback: DuckAnimation = config.walkOrSleepOnly
+                ? IdleAnimation(duration: rng.double(in: 6...14))
+                : RestAnimation(duration: 1.0)
+            play(fallback, resting: !config.walkOrSleepOnly, blend: 0.25)
+            world.emit(.positionCommitted)
+        }
+    }
+
+    private func stopSleeping() {
+        queue.removeAll { $0 == .sleep }
+        if !isDragging, animator.current is SleepAnimation {
+            animator.current.requestFinish()
+        }
     }
 
     private func play(_ animation: DuckAnimation, resting: Bool, blend: Double = 0.3) {
@@ -308,9 +346,11 @@ public final class DuckController {
             engine.record(.excited, now: clock)
             play(ExcitedAnimation(special: true), resting: false, blend: 0.2)
         case .wander:
+            guard config.allowRoaming else { return }
             engine.record(.walk, now: clock)
             play(makeWalk(far: true) ?? LookAroundAnimation(), resting: false)
         case .sleep:
+            guard config.allowSleep else { return }
             engine.record(.sleep, now: clock)
             let scale = engine.personality.restfulDurationScale
             play(SleepAnimation(duration: rng.double(in: 120...300) * scale), resting: false, blend: 0.4)
@@ -322,6 +362,10 @@ public final class DuckController {
             play(ThrowAnimation(initialVelocity: velocity), resting: false, blend: 0.08)
         case .feed(let x):
             engine.record(.peck, now: clock)
+            guard config.allowRoaming else {
+                play(PeckAnimation(count: rng.int(in: 3...5)), resting: false)
+                return
+            }
             let target = clamp(x, world.minX, world.maxX)
             play(SequenceAnimation(name: "feed", steps: [
                 WalkAnimation(targetX: target, speedMultiplier: engine.personality.walkSpeed * 1.3),
@@ -329,6 +373,10 @@ public final class DuckController {
             ]), resting: false)
         case .feedAt(let point):
             engine.record(.peck, now: clock)
+            guard config.allowRoaming else {
+                play(PeckAnimation(count: rng.int(in: 3...5)), resting: false)
+                return
+            }
             let tx = clamp(point.x, world.minX, world.maxX)
             let ty: CGFloat? = world.groundY == nil ? clamp(point.y, world.minY, world.maxY) : nil
             play(SequenceAnimation(name: "feed", steps: [
@@ -350,7 +398,10 @@ public final class DuckController {
         case .preen: animation = PreenAnimation()
         case .jump: animation = JumpAnimation()
         case .excited: animation = ExcitedAnimation()
-        case .sleep: animation = SleepAnimation(duration: rng.double(in: 40...140) * profile.restfulDurationScale)
+        case .sleep:
+            animation = config.allowSleep
+                ? SleepAnimation(duration: rng.double(in: 40...140) * profile.restfulDurationScale)
+                : IdleAnimation(duration: rng.double(in: 3...7))
         }
         play(animation, resting: false, blend: activity == .sleep || activity == .sit ? 0.4 : 0.3)
     }
@@ -360,6 +411,7 @@ public final class DuckController {
     }
 
     func makeWalk(far: Bool) -> WalkAnimation? {
+        guard config.allowRoaming else { return nil }
         let span = world.maxX - world.minX
         let ppu = world.pointsPerUnit
         guard span > 30 * ppu else { return nil }
@@ -395,6 +447,10 @@ public final class DuckController {
     }
 
     private func startFlee(fromX: CGFloat) {
+        guard config.allowRoaming else {
+            play(ReactAnimation(intensity: 1), resting: false, blend: 0.15)
+            return
+        }
         let ppu = world.pointsPerUnit
         let away: CGFloat = fromX <= world.position.x ? 1 : -1
         var dir = away

@@ -25,10 +25,12 @@ struct BehaviorPane: View {
 
             Section("Daily life") {
                 Toggle("Let the duck do its own thing", isOn: $prefs.autonomousBehavior)
+                Toggle("Stay in place (don't roam around screen)", isOn: $prefs.stayInPlace)
+                Toggle("Keep duck awake (don't fall asleep)", isOn: $prefs.stayAwake)
                 LabeledSlider(title: "Activity", value: $prefs.activityFrequency, range: 0.3...2.0, low: "Calm", high: "Lively")
                     .disabled(!prefs.autonomousBehavior)
                 LabeledSlider(title: "Walking", value: $prefs.walkingFrequency, range: 0...2, low: "Rarely", high: "Often")
-                    .disabled(!prefs.autonomousBehavior)
+                    .disabled(!prefs.autonomousBehavior || prefs.stayInPlace)
             }
 
             Section("Interaction") {
@@ -98,7 +100,7 @@ struct AppearancePane: View {
                 LabeledSlider(title: "Animation speed", value: $prefs.animationSpeed, range: Preferences.speedRange, low: "Relaxed", high: "Brisk")
             }
             Section("Placement") {
-                Picker("Walks", selection: $prefs.positioning) {
+                Picker("Screen area", selection: $prefs.positioning) {
                     ForEach(ScreenPositioning.allCases) { Text($0.title).tag($0) }
                 }
                 Picker("Displays", selection: $prefs.display) {

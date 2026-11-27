@@ -5,14 +5,25 @@ import DuckKit
 enum ScreenPositioning: String, CaseIterable, Identifiable {
     /// The duck roams freely anywhere across the screen and bounces when thrown.
     case free
-    /// The duck walks along the bottom of the screen (on top of the Dock).
+    /// The duck walks left and right along the top of the screen.
+    case top
+    /// The duck walks left and right along the bottom of the screen (on top of the Dock).
     case bottom
 
     var id: String { rawValue }
     var title: String {
         switch self {
         case .free: "Anywhere on screen"
-        case .bottom: "Bottom of the screen"
+        case .top: "Top of the screen (left ↔ right)"
+        case .bottom: "Bottom of the screen (left ↔ right)"
+        }
+    }
+
+    var shortTitle: String {
+        switch self {
+        case .free: "Anywhere"
+        case .top: "Top"
+        case .bottom: "Bottom"
         }
     }
 }
@@ -50,6 +61,8 @@ final class Preferences: ObservableObject {
         static let autonomous = "autonomousBehavior"
         static let activityFrequency = "activityFrequency"
         static let walkingFrequency = "walkingFrequency"
+        static let stayInPlace = "stayInPlace"
+        static let stayAwake = "stayAwake"
         static let mouseInteraction = "mouseInteraction"
         static let cursorReactions = "cursorReactions"
         static let duckSize = "duckSize"
@@ -73,6 +86,8 @@ final class Preferences: ObservableObject {
     @Published var autonomousBehavior: Bool { didSet { defaults.set(autonomousBehavior, forKey: Key.autonomous) } }
     @Published var activityFrequency: Double { didSet { defaults.set(activityFrequency, forKey: Key.activityFrequency) } }
     @Published var walkingFrequency: Double { didSet { defaults.set(walkingFrequency, forKey: Key.walkingFrequency) } }
+    @Published var stayInPlace: Bool { didSet { defaults.set(stayInPlace, forKey: Key.stayInPlace) } }
+    @Published var stayAwake: Bool { didSet { defaults.set(stayAwake, forKey: Key.stayAwake) } }
     @Published var mouseInteraction: Bool { didSet { defaults.set(mouseInteraction, forKey: Key.mouseInteraction) } }
     @Published var cursorReactions: Bool { didSet { defaults.set(cursorReactions, forKey: Key.cursorReactions) } }
     @Published var duckSize: Double { didSet { defaults.set(duckSize, forKey: Key.duckSize) } }
@@ -108,6 +123,8 @@ final class Preferences: ObservableObject {
             Key.autonomous: true,
             Key.activityFrequency: 1.0,
             Key.walkingFrequency: 1.0,
+            Key.stayInPlace: false,
+            Key.stayAwake: false,
             Key.mouseInteraction: true,
             Key.cursorReactions: true,
             Key.duckSize: 72.0,
@@ -126,6 +143,8 @@ final class Preferences: ObservableObject {
         autonomousBehavior = defaults.bool(forKey: Key.autonomous)
         activityFrequency = clamp(defaults.double(forKey: Key.activityFrequency), 0.3, 2.0)
         walkingFrequency = clamp(defaults.double(forKey: Key.walkingFrequency), 0, 2)
+        stayInPlace = defaults.bool(forKey: Key.stayInPlace)
+        stayAwake = defaults.bool(forKey: Key.stayAwake)
         mouseInteraction = defaults.bool(forKey: Key.mouseInteraction)
         cursorReactions = defaults.bool(forKey: Key.cursorReactions)
         duckSize = clamp(defaults.double(forKey: Key.duckSize), Self.sizeRange.lowerBound, Self.sizeRange.upperBound)
@@ -151,6 +170,8 @@ final class Preferences: ObservableObject {
         c.cursorReactions = cursorReactions
         c.personality = personality
         c.walkOrSleepOnly = (duckStyle == .shubaGif)
+        c.allowRoaming = !stayInPlace
+        c.allowSleep = !stayAwake
         return c
     }
 }

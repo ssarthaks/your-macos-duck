@@ -194,4 +194,82 @@ struct ControllerTests {
         controller.perform(.feedAt(CGPoint(x: 900, y: 500)))
         #expect(controller.pendingRequests.isEmpty)
     }
+
+    @Test func stayInPlaceNeverRoamsAcrossScreen() {
+        for walkOrSleepOnly in [false, true] {
+            var config = DuckConfig()
+            config.allowRoaming = false
+            config.personality = .shy
+            config.walkOrSleepOnly = walkOrSleepOnly
+            let start = CGPoint(x: 420, y: 260)
+            let controller = DuckController(
+                position: start,
+                minX: 50, maxX: 1200, minY: 40, maxY: 800,
+                groundY: nil, pointsPerUnit: 0.72, config: config, seed: 23
+            )
+            controller.perform(.wander)
+            controller.updateCursor(CGPoint(x: start.x - 40, y: start.y + 30))
+            run(controller, seconds: 180) { _ in
+                let p = controller.world.position
+                #expect(abs(p.x - start.x) < 0.001)
+                #expect(abs(p.y - start.y) < 0.001)
+            }
+        }
+    }
+
+    @Test func stayAwakeNeverSleepsAndWakesWhenEnabled() {
+        for walkOrSleepOnly in [false, true] {
+            var config = DuckConfig()
+            config.allowSleep = false
+            config.walkOrSleepOnly = walkOrSleepOnly
+            let controller = DuckController(
+                position: CGPoint(x: 400, y: 200),
+                minX: 50, maxX: 1200, minY: 40, maxY: 800,
+                groundY: nil, pointsPerUnit: 0.72, config: config, seed: 29
+            )
+            controller.userIdleSeconds = { 500 }
+            controller.perform(.sleep)
+            run(controller, seconds: 240) { _ in
+                #expect(!controller.isAsleep)
+                #expect(controller.currentAnimationName != "sleep")
+            }
+        }
+
+        // Enabling allowSleep = false mid-sleep wakes the duck up.
+        let wakingController = makeController(seed: 31)
+        wakingController.perform(.sleep)
+        run(wakingController, seconds: 5)
+        #expect(wakingController.isAsleep)
+        wakingController.config.allowSleep = false
+        wakingController.tick(dt: 1 / 30)
+        #expect(!wakingController.isAsleep)
+    }
+
+    @Test func disablingRoamingStopsActiveWalkImmediately() {
+        let controller = makeController(seed: 37)
+        controller.perform(.wander)
+        run(controller, seconds: 2)
+        #expect(controller.currentAnimationName == "walk")
+        controller.config.allowRoaming = false
+        let stoppedPos = controller.world.position
+        run(controller, seconds: 3) { _ in
+            #expect(abs(controller.world.position.x - stoppedPos.x) < 0.001)
+            #expect(abs(controller.world.position.y - stoppedPos.y) < 0.001)
+        }
+    }
+
+    @Test func topStripWalksHorizontallyAtPinnedTopY() {
+        let topY: CGFloat = 780
+        let controller = DuckController(
+            position: CGPoint(x: 600, y: topY),
+            minX: 50, maxX: 1200, minY: topY, maxY: topY,
+            groundY: topY, pointsPerUnit: 0.72, seed: 41
+        )
+        let startX = controller.world.position.x
+        controller.perform(.wander)
+        run(controller, seconds: 25) { _ in
+            #expect(abs(controller.world.position.y - topY) < 0.001)
+        }
+        #expect(abs(controller.world.position.x - startX) > 100)
+    }
 }

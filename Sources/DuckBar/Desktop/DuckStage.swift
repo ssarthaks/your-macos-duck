@@ -48,8 +48,10 @@ final class DuckStage: NSObject {
         let heightUnits: CGFloat
     }
 
-    private var metrics: CanvasMetrics {
-        switch prefs.duckStyle {
+    private var metrics: CanvasMetrics { Self.metrics(for: prefs.duckStyle) }
+
+    private static func metrics(for style: DuckStyle) -> CanvasMetrics {
+        switch style {
         case .shubaGif:
             CanvasMetrics(
                 canvasUnits: GifDuckRenderer.canvasUnits,
@@ -71,6 +73,19 @@ final class DuckStage: NSObject {
                 halfWidthUnits: Duck3DScene.halfWidthUnits,
                 heightUnits: Duck3DScene.heightUnits
             )
+        }
+    }
+
+    private static func verticalBounds(for vf: CGRect, positioning: ScreenPositioning, ppu: CGFloat,
+                                       metrics m: CanvasMetrics) -> (minY: CGFloat, maxY: CGFloat, groundY: CGFloat?) {
+        let topY = max(vf.minY, vf.maxY - m.heightUnits * ppu)
+        switch positioning {
+        case .free:
+            return (vf.minY, topY, nil)
+        case .top:
+            return (topY, topY, topY)
+        case .bottom:
+            return (vf.minY, topY, vf.minY)
         }
     }
 
@@ -155,6 +170,10 @@ final class DuckStage: NSObject {
 
     /// Walks to a nearby point on the current screen and pecks at a virtual snack.
     func feedNearby() {
+        if prefs.stayInPlace {
+            perform(.feed(atX: controller.world.position.x))
+            return
+        }
         guard let vf = screenForDuck()?.visibleFrame else {
             perform(.wander)
             return
@@ -172,7 +191,13 @@ final class DuckStage: NSObject {
         let screen = NSScreen.screens.first ?? NSScreen.main
         guard let vf = screen?.visibleFrame else { return }
         let ppu = prefs.pointsPerUnit
-        let y = prefs.positioning == .bottom ? vf.minY : vf.minY + min(vf.height * 0.25, 180)
+        let m = metrics
+        let y: CGFloat
+        switch prefs.positioning {
+        case .free: y = vf.minY + min(vf.height * 0.25, 180)
+        case .top: y = max(vf.minY, vf.maxY - m.heightUnits * ppu)
+        case .bottom: y = vf.minY
+        }
         controller.place(at: CGPoint(x: vf.maxX - 160 * ppu, y: y))
         controller.setFacing(-1)
         refreshBounds(snap: true)
@@ -254,7 +279,13 @@ final class DuckStage: NSObject {
             }
         }
         let vf = (NSScreen.screens.first ?? NSScreen.main)?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let y = prefs.positioning == .bottom ? vf.minY : vf.minY + min(vf.height * 0.25, 160)
+        let m = metrics(for: prefs.duckStyle)
+        let y: CGFloat
+        switch prefs.positioning {
+        case .free: y = vf.minY + min(vf.height * 0.25, 160)
+        case .top: y = max(vf.minY, vf.maxY - m.heightUnits * prefs.pointsPerUnit)
+        case .bottom: y = vf.minY
+        }
         return (CGPoint(x: vf.maxX - 160 * prefs.pointsPerUnit, y: y), -1)
     }
 
@@ -287,16 +318,14 @@ final class DuckStage: NSObject {
         let margin = m.halfWidthUnits * ppu
         let minX = vf.minX + margin
         let maxX = max(minX, vf.maxX - margin)
-        let minY = vf.minY
-        let maxY = max(minY, vf.maxY - m.heightUnits * ppu)
-        let ground: CGFloat? = prefs.positioning == .bottom ? vf.minY : nil
-        controller.setBounds(minX: minX, maxX: maxX, minY: minY, maxY: maxY, groundY: ground)
+        let vb = Self.verticalBounds(for: vf, positioning: prefs.positioning, ppu: ppu, metrics: m)
+        controller.setBounds(minX: minX, maxX: maxX, minY: vb.minY, maxY: vb.maxY, groundY: vb.groundY)
         if snap, !controller.isDragging {
             var p = controller.world.position
             p.x = clamp(p.x, minX, maxX)
-            p.y = clamp(p.y, minY, maxY)
+            p.y = clamp(p.y, vb.minY, vb.maxY)
             controller.place(at: p)
-            if ground != nil { controller.fallToGround() }
+            if prefs.positioning == .bottom { controller.fallToGround() }
         }
         syncWindowFrame()
     }
@@ -518,18 +547,34 @@ final class DuckStage: NSObject {
         let wander = NSMenuItem(title: "Let Duck Wander", action: #selector(contextWander), keyEquivalent: "")
         let sleep = NSMenuItem(title: isAsleep ? "Wake Duck Up" : "Make Duck Sleep", action: #selector(contextSleep), keyEquivalent: "")
 
-        var actionItems = [fling, dance, wander]
+        let actions: [(NSMenuItem, Bool)] = [
+            (fling, canAct),
+            (dance, canAct),
+            (wander, canAct && !prefs.stayInPlace),
+        ]
+        var actionEntries = actions
         if prefs.duckStyle != .shubaGif {
             let feed = NSMenuItem(title: "Drop a Snack", action: #selector(contextFeed), keyEquivalent: "")
-            actionItems.append(feed)
+            actionEntries.append((feed, canAct))
         }
-        actionItems.append(sleep)
+        actionEntries.append((sleep, canAct && (isAsleep || !prefs.stayAwake)))
 
-        for item in actionItems {
+        for (item, enabled) in actionEntries {
             item.target = self
-            item.isEnabled = canAct
+            item.isEnabled = enabled
             menu.addItem(item)
         }
+
+        menu.addItem(.separator())
+        let stayInPlace = NSMenuItem(title: "Stay in Place (Don't Roam)", action: #selector(contextToggleStayInPlace), keyEquivalent: "")
+        stayInPlace.target = self
+        stayInPlace.state = prefs.stayInPlace ? .on : .off
+        menu.addItem(stayInPlace)
+
+        let stayAwake = NSMenuItem(title: "Keep Duck Awake (Don't Sleep)", action: #selector(contextToggleStayAwake), keyEquivalent: "")
+        stayAwake.target = self
+        stayAwake.state = prefs.stayAwake ? .on : .off
+        menu.addItem(stayAwake)
 
         menu.addItem(.separator())
         let switchDuck = NSMenuItem(title: "Switch Duck", action: nil, keyEquivalent: "")
@@ -543,6 +588,18 @@ final class DuckStage: NSObject {
         }
         switchDuck.submenu = switchMenu
         menu.addItem(switchDuck)
+
+        let screenArea = NSMenuItem(title: "Screen Area", action: nil, keyEquivalent: "")
+        let areaMenu = NSMenu()
+        for mode in ScreenPositioning.allCases {
+            let option = NSMenuItem(title: mode.title, action: #selector(contextChoosePositioning(_:)), keyEquivalent: "")
+            option.target = self
+            option.representedObject = mode.rawValue
+            option.state = mode == prefs.positioning ? .on : .off
+            areaMenu.addItem(option)
+        }
+        screenArea.submenu = areaMenu
+        menu.addItem(screenArea)
 
         let settings = NSMenuItem(title: "Duck Settings…", action: #selector(contextSettings), keyEquivalent: "")
         settings.target = self
@@ -560,9 +617,15 @@ final class DuckStage: NSObject {
     @objc private func contextWander() { perform(.wander) }
     @objc private func contextFeed() { feedNearby() }
     @objc private func contextSleep() { perform(isAsleep ? .wake : .sleep) }
+    @objc private func contextToggleStayInPlace() { prefs.stayInPlace.toggle() }
+    @objc private func contextToggleStayAwake() { prefs.stayAwake.toggle() }
     @objc private func contextChooseStyle(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let style = DuckStyle(rawValue: raw) else { return }
         prefs.duckStyle = style
+    }
+    @objc private func contextChoosePositioning(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let mode = ScreenPositioning(rawValue: raw) else { return }
+        prefs.positioning = mode
     }
     @objc private func contextSettings() { onOpenSettings?() }
     @objc private func contextHide() { hide() }
@@ -587,14 +650,12 @@ final class DuckStage: NSObject {
         let margin = m.halfWidthUnits * ppu
         let minX = vf.minX + margin
         let maxX = max(minX, vf.maxX - margin)
-        let minY = vf.minY
-        let maxY = max(minY, vf.maxY - m.heightUnits * ppu)
+        let vb = Self.verticalBounds(for: vf, positioning: prefs.positioning, ppu: ppu, metrics: m)
         var p = controller.world.position
         p.x = clamp(p.x, minX, maxX)
-        p.y = clamp(p.y, minY, maxY)
+        p.y = clamp(p.y, vb.minY, vb.maxY)
         controller.drag(to: p, velocity: dragVelocity)
-        controller.setBounds(minX: minX, maxX: maxX, minY: minY, maxY: maxY,
-                             groundY: prefs.positioning == .bottom ? vf.minY : nil)
+        controller.setBounds(minX: minX, maxX: maxX, minY: vb.minY, maxY: vb.maxY, groundY: vb.groundY)
         syncWindowFrame()
     }
 
