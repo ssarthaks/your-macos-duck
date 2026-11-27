@@ -1,0 +1,30 @@
+# DuckBar
+
+A tiny, chaotic desktop duck for macOS that walks anywhere across your screen, dances, naps, quacks, and bounces off your screen edges when you throw it.
+
+## Install with Homebrew
+
+```bash
+brew install --cask ssarthaks/tap/duckbar
+```
+
+> **First launch:** DuckBar is ad-hoc signed without an Apple Developer ID certificate yet. If macOS blocks the first launch, open **System Settings → Privacy & Security**, scroll down to DuckBar, and click **Open Anyway**.
+
+## Features
+
+- **Two Ducks to Choose From (First-Launch Picker & Settings):**
+  - **Shuba Duck (Primary):** The iconic animated dancing meme duck.
+  - **Cozy Duckling (Secondary):** Procedural vector duckling with smooth skeletal animation and moods.
+- **Click & Throw Physics:** Grab your duck and flick it across the screen — it tumbles mid-air, bounces off walls, ceiling, and floor, skids to a stop, and gets dizzy on hard bonks.
+- **Roam Anywhere on Screen:** Let the duck wander freely anywhere across your desktop (or keep it walking along the Dock).
+- **Funny Timepass Antics:** Poke it repeatedly for a dramatic flip-fling, double-click for a spin dance, right-click for **Fling Duck!**, **Drop a Snack**, or **Switch Duck**, and toggle synthesized quacks.
+- **Polite macOS Citizen:** Lives in the menubar, hides in full-screen apps, pauses when your Mac sleeps or locks, and supports multi-display setups.
+
+## Build from Source
+
+Requires macOS 14+ and Swift 6:
+
+```bash
+swift build
+VERSION=1.0.0 scripts/build-app.sh
+```
