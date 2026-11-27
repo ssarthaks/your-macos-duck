@@ -2,7 +2,7 @@ import DuckKit
 import SceneKit
 import SwiftUI
 
-/// A live, self-contained duck preview showing either the 3D white duck or the vector duckling.
+/// A live, self-contained duck preview showing any of the 3 duck styles.
 struct DuckPreview: View {
     let style: DuckStyle
     let size: Double
@@ -13,17 +13,25 @@ struct DuckPreview: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
             switch style {
-            case .white3D:
-                Duck3DPreviewRepresentable(
-                    date: timeline.date,
-                    size: size,
-                    speed: speed,
-                    personality: personality,
-                    model: model
-                )
+            case .shubaGif:
+                Canvas { context, canvasSize in
+                    model.advance(to: timeline.date, speed: speed, personality: personality, walkOrSleepOnly: true)
+                    let scale = min(CGFloat(size) / 100, (canvasSize.height - 20) / GifDuckRenderer.heightUnits)
+                    context.withCGContext { cg in
+                        cg.translateBy(x: 0, y: canvasSize.height)
+                        cg.scaleBy(x: 1, y: -1)
+                        GifDuckRenderer.shared.draw(
+                            in: cg,
+                            state: model.state,
+                            phase: model.gifPhase,
+                            origin: CGPoint(x: canvasSize.width / 2, y: 14),
+                            scale: scale
+                        )
+                    }
+                }
             case .classicVector:
                 Canvas { context, canvasSize in
-                    model.advance(to: timeline.date, speed: speed, personality: personality)
+                    model.advance(to: timeline.date, speed: speed, personality: personality, walkOrSleepOnly: false)
                     let renderer = DuckRenderer()
                     let scale = min(CGFloat(size) / 100, (canvasSize.height - 16) / DuckRenderer.heightUnits)
                     context.withCGContext { cg in
@@ -37,6 +45,14 @@ struct DuckPreview: View {
                         )
                     }
                 }
+            case .white3D:
+                Duck3DPreviewRepresentable(
+                    date: timeline.date,
+                    size: size,
+                    speed: speed,
+                    personality: personality,
+                    model: model
+                )
             }
         }
     }
@@ -74,7 +90,7 @@ private struct Duck3DPreviewRepresentable: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: SCNView, context: Context) {
-        model.advance(to: date, speed: speed, personality: personality)
+        model.advance(to: date, speed: speed, personality: personality, walkOrSleepOnly: false)
         let previewScale = clamp(CGFloat(size) / 76, 0.72, 1.32)
         context.coordinator.duck3D.apply(state: model.state, depthScale: previewScale)
         nsView.setNeedsDisplay(nsView.bounds)
@@ -86,18 +102,22 @@ private struct Duck3DPreviewRepresentable: NSViewRepresentable {
 final class PreviewModel: ObservableObject {
     private let controller = DuckController(position: .zero, minX: 0, maxX: 0, groundY: 0, pointsPerUnit: 1)
     private var last: Date?
+    private(set) var gifPhase: Double = 0
 
     var state: DuckRenderState { controller.renderState }
 
-    func advance(to date: Date, speed: Double, personality: DuckPersonality) {
+    func advance(to date: Date, speed: Double, personality: DuckPersonality, walkOrSleepOnly: Bool) {
         var config = controller.config
         config.animationSpeed = speed
         config.personality = personality
         config.cursorReactions = false
         config.activityFrequency = 2
+        config.walkOrSleepOnly = walkOrSleepOnly
         if config != controller.config { controller.config = config }
         let dt = last.map { min(max(date.timeIntervalSince($0), 0), 0.1) } ?? 1.0 / 30
         last = date
         controller.tick(dt: dt)
+        let rate = GifDuckRenderer.playbackRate(for: controller.currentAnimationName)
+        gifPhase += dt * (rate > 0 ? rate : 1.15) * speed
     }
 }

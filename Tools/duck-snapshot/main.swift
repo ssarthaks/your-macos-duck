@@ -63,8 +63,12 @@ func posesSheet(dir: URL) {
                 scale: 3, to: dir.appendingPathComponent("facing.png"))
 }
 
-func iconSet(dir: URL) {
+func iconSet(dir: URL, sourceImageURL: URL? = nil) {
     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let customImage: CGImage? = sourceImageURL.flatMap { url in
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(src, 0, nil)
+    }
     let sizes: [(String, Int)] = [
         ("icon_16x16", 16), ("icon_16x16@2x", 32), ("icon_32x32", 32), ("icon_32x32@2x", 64),
         ("icon_128x128", 128), ("icon_128x128@2x", 256), ("icon_256x256", 256), ("icon_256x256@2x", 512),
@@ -81,25 +85,34 @@ func iconSet(dir: URL) {
         ctx.saveGState()
         ctx.setShadow(offset: CGSize(width: 0, height: -s * 0.01), blur: s * 0.02, color: CGColor(gray: 0, alpha: 0.3))
         ctx.addPath(shape)
-        ctx.setFillColor(CGColor(srgbRed: 0.55, green: 0.78, blue: 0.95, alpha: 1))
+        ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
         ctx.fillPath()
         ctx.restoreGState()
-        // Sky gradient with a grassy ground.
+
         ctx.saveGState()
         ctx.addPath(shape)
         ctx.clip()
-        let sky = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [
-            CGColor(srgbRed: 0.62, green: 0.84, blue: 0.98, alpha: 1),
-            CGColor(srgbRed: 0.84, green: 0.94, blue: 1.0, alpha: 1),
-        ] as CFArray, locations: [0, 1])!
-        ctx.drawLinearGradient(sky, start: CGPoint(x: 0, y: rect.maxY), end: CGPoint(x: 0, y: rect.minY), options: [])
-        let ground = rect.minY + rect.height * 0.24
-        ctx.setFillColor(CGColor(srgbRed: 0.55, green: 0.8, blue: 0.47, alpha: 1))
-        ctx.fillEllipse(in: CGRect(x: rect.minX - rect.width * 0.2, y: rect.minY - rect.height * 0.5,
-                                   width: rect.width * 1.4, height: (ground - rect.minY) * 2 + rect.height * 0.5))
-        let scale = rect.width / 98
-        renderer.draw(in: ctx, state: DuckRenderState(pose: DuckPose.neutral.with { $0.headYaw = 0.18 }),
-                      origin: CGPoint(x: rect.midX - 2 * scale, y: ground), scale: scale)
+        if let customImage {
+            ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+            ctx.fill(rect)
+            ctx.interpolationQuality = .high
+            let pad = rect.width * 0.06
+            ctx.draw(customImage, in: rect.insetBy(dx: pad, dy: pad))
+        } else {
+            // Sky gradient with a grassy ground fallback.
+            let sky = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [
+                CGColor(srgbRed: 0.62, green: 0.84, blue: 0.98, alpha: 1),
+                CGColor(srgbRed: 0.84, green: 0.94, blue: 1.0, alpha: 1),
+            ] as CFArray, locations: [0, 1])!
+            ctx.drawLinearGradient(sky, start: CGPoint(x: 0, y: rect.maxY), end: CGPoint(x: 0, y: rect.minY), options: [])
+            let ground = rect.minY + rect.height * 0.24
+            ctx.setFillColor(CGColor(srgbRed: 0.55, green: 0.8, blue: 0.47, alpha: 1))
+            ctx.fillEllipse(in: CGRect(x: rect.minX - rect.width * 0.2, y: rect.minY - rect.height * 0.5,
+                                       width: rect.width * 1.4, height: (ground - rect.minY) * 2 + rect.height * 0.5))
+            let scale = rect.width / 98
+            renderer.draw(in: ctx, state: DuckRenderState(pose: DuckPose.neutral.with { $0.headYaw = 0.18 }),
+                          origin: CGPoint(x: rect.midX - 2 * scale, y: ground), scale: scale)
+        }
         ctx.restoreGState()
         writePNG(ctx, to: dir.appendingPathComponent("\(name).png"))
     }
@@ -107,7 +120,7 @@ func iconSet(dir: URL) {
 
 let args = CommandLine.arguments
 guard args.count >= 3 else {
-    print("usage: duck-snapshot poses|frames|icon <dir>")
+    print("usage: duck-snapshot poses|frames|icon <dir> [source-png]")
     exit(1)
 }
 let dir = URL(fileURLWithPath: args[2])
@@ -115,7 +128,9 @@ try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: t
 switch args[1] {
 case "poses": posesSheet(dir: dir)
 case "frames": framesSheet(dir: dir)
-case "icon": iconSet(dir: dir)
+case "icon":
+    let srcURL = args.count >= 4 ? URL(fileURLWithPath: args[3]) : nil
+    iconSet(dir: dir, sourceImageURL: srcURL)
 case "bench": bench()
 default:
     print("unknown command \(args[1])")

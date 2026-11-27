@@ -25,7 +25,7 @@ done
 
 echo "==> Rendering app icon"
 swift build -c release --product duck-snapshot
-"$(swift build -c release --product duck-snapshot --show-bin-path)/duck-snapshot" icon "$OUT/AppIcon.iconset" > /dev/null
+"$(swift build -c release --product duck-snapshot --show-bin-path)/duck-snapshot" icon "$OUT/AppIcon.iconset" Support/AppIconSource.png > /dev/null
 
 echo "==> Assembling $APP"
 rm -rf "$APP"
@@ -33,6 +33,12 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create "${binaries[@]}" -output "$APP/Contents/MacOS/DuckBar"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" Support/Info.plist > "$APP/Contents/Info.plist"
 iconutil -c icns "$OUT/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
+
+# Copy bundled duck assets directly to Resources and include the SwiftPM resource bundle.
+cp Sources/DuckBar/Resources/shuba-duck.gif "$APP/Contents/Resources/shuba-duck.gif"
+if [ -d "$first_bin_path/DuckBar_DuckBar.bundle" ]; then
+  cp -R "$first_bin_path/DuckBar_DuckBar.bundle" "$APP/Contents/Resources/"
+fi
 
 echo "==> Signing (ad-hoc)"
 codesign --force --sign - --timestamp=none "$APP"

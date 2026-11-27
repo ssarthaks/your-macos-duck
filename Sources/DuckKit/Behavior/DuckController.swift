@@ -27,6 +27,8 @@ public struct DuckConfig: Equatable {
     public var animationSpeed = 1.0
     public var cursorReactions = true
     public var personality: DuckPersonality = .standard
+    /// When true, the duck only keeps walking or falls asleep (no eating, sitting, or idle standing).
+    public var walkOrSleepOnly = false
 
     public init() {}
 }
@@ -144,6 +146,8 @@ public final class DuckController {
             }
         case .wake:
             guard isAsleep else { return }
+        case .feed, .feedAt:
+            guard !config.walkOrSleepOnly else { return }
         case .flee:
             queue.removeAll { if case .flee = $0 { return true } else { return false } }
             queue.insert(request, at: 0)
@@ -263,7 +267,16 @@ public final class DuckController {
         } else if isPaused {
             play(RestAnimation(duration: nil, still: true), resting: true, blend: 0.4)
         } else if config.autonomous {
-            if resting {
+            if config.walkOrSleepOnly {
+                let ctx = behaviorContext()
+                let lastWasSleep = currentAnimationName == "sleep"
+                let wantsSleep = !lastWasSleep && (ctx.userIdleSeconds > 180 ? rng.chance(0.45) : rng.chance(0.10))
+                if wantsSleep || !ctx.canWalk || config.walkingFrequency <= 0.01 {
+                    startActivity(.sleep)
+                } else {
+                    startActivity(.walk)
+                }
+            } else if resting {
                 startActivity(engine.chooseNext(now: clock, context: behaviorContext()))
             } else {
                 play(RestAnimation(duration: engine.restInterval(activityFrequency: config.activityFrequency)), resting: true)
@@ -374,7 +387,7 @@ public final class DuckController {
         let moveDist = hypot(targetX - world.position.x, (targetY ?? world.position.y) - world.position.y)
         guard moveDist > 10 * ppu else { return nil }
 
-        let midFrac: CGFloat? = (!far && rng.chance(0.1)) ? rng.cg(in: 0.35...0.65) : nil
+        let midFrac: CGFloat? = (!far && !config.walkOrSleepOnly && rng.chance(0.1)) ? rng.cg(in: 0.35...0.65) : nil
         let midStopX = midFrac.map { world.position.x + (targetX - world.position.x) * $0 }
         let midStopY = midFrac.flatMap { frac in targetY.map { world.position.y + ($0 - world.position.y) * frac } }
         return WalkAnimation(targetX: targetX, targetY: targetY, midStopX: midStopX, midStopY: midStopY,

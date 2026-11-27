@@ -50,12 +50,12 @@ final class DuckStage: NSObject {
 
     private var metrics: CanvasMetrics {
         switch prefs.duckStyle {
-        case .white3D:
+        case .shubaGif:
             CanvasMetrics(
-                canvasUnits: Duck3DScene.canvasUnits,
-                groundAnchor: Duck3DScene.groundAnchor,
-                halfWidthUnits: Duck3DScene.halfWidthUnits,
-                heightUnits: Duck3DScene.heightUnits
+                canvasUnits: GifDuckRenderer.canvasUnits,
+                groundAnchor: GifDuckRenderer.groundAnchor,
+                halfWidthUnits: GifDuckRenderer.halfWidthUnits,
+                heightUnits: GifDuckRenderer.heightUnits
             )
         case .classicVector:
             CanvasMetrics(
@@ -63,6 +63,13 @@ final class DuckStage: NSObject {
                 groundAnchor: DuckRenderer.groundAnchor,
                 halfWidthUnits: DuckRenderer.halfWidthUnits,
                 heightUnits: DuckRenderer.heightUnits
+            )
+        case .white3D:
+            CanvasMetrics(
+                canvasUnits: Duck3DScene.canvasUnits,
+                groundAnchor: Duck3DScene.groundAnchor,
+                halfWidthUnits: Duck3DScene.halfWidthUnits,
+                heightUnits: Duck3DScene.heightUnits
             )
         }
     }
@@ -330,7 +337,10 @@ final class DuckStage: NSObject {
     private var canTick: Bool { isUserVisible && !isFullScreenHidden && !isSystemInactive && !isOccluded }
 
     private var desiredFrameRate: Float {
-        controller.preferredFrameRate
+        if prefs.duckStyle == .shubaGif, !controller.isSettled {
+            return controller.currentAnimationName == "sleep" ? 15 : 60
+        }
+        return controller.preferredFrameRate
     }
 
     private func startTickingIfNeeded() {
@@ -374,6 +384,10 @@ final class DuckStage: NSObject {
         }
 
         controller.tick(dt: dt)
+        if prefs.duckStyle == .shubaGif {
+            let rate = GifDuckRenderer.playbackRate(for: controller.currentAnimationName)
+            view.gifPhase += min(dt, 0.1) * rate * prefs.animationSpeed
+        }
         syncWindowFrame()
         view.renderState = controller.renderState
         view.applyFrame()
@@ -502,19 +516,32 @@ final class DuckStage: NSObject {
         let fling = NSMenuItem(title: "Fling Duck!", action: #selector(contextFling), keyEquivalent: "")
         let dance = NSMenuItem(title: "Make Duck Dance", action: #selector(contextDance), keyEquivalent: "")
         let wander = NSMenuItem(title: "Let Duck Wander", action: #selector(contextWander), keyEquivalent: "")
-        let feed = NSMenuItem(title: "Drop a Snack", action: #selector(contextFeed), keyEquivalent: "")
         let sleep = NSMenuItem(title: isAsleep ? "Wake Duck Up" : "Make Duck Sleep", action: #selector(contextSleep), keyEquivalent: "")
 
-        for item in [fling, dance, wander, feed, sleep] {
+        var actionItems = [fling, dance, wander]
+        if prefs.duckStyle != .shubaGif {
+            let feed = NSMenuItem(title: "Drop a Snack", action: #selector(contextFeed), keyEquivalent: "")
+            actionItems.append(feed)
+        }
+        actionItems.append(sleep)
+
+        for item in actionItems {
             item.target = self
             item.isEnabled = canAct
             menu.addItem(item)
         }
 
         menu.addItem(.separator())
-        let otherStyle: DuckStyle = prefs.duckStyle == .white3D ? .classicVector : .white3D
-        let switchDuck = NSMenuItem(title: "Switch to \(otherStyle.displayName)", action: #selector(contextSwitchStyle), keyEquivalent: "")
-        switchDuck.target = self
+        let switchDuck = NSMenuItem(title: "Switch Duck", action: nil, keyEquivalent: "")
+        let switchMenu = NSMenu()
+        for style in DuckStyle.allCases {
+            let option = NSMenuItem(title: "\(style.displayName) (\(style.badgeText))", action: #selector(contextChooseStyle(_:)), keyEquivalent: "")
+            option.target = self
+            option.representedObject = style.rawValue
+            option.state = style == prefs.duckStyle ? .on : .off
+            switchMenu.addItem(option)
+        }
+        switchDuck.submenu = switchMenu
         menu.addItem(switchDuck)
 
         let settings = NSMenuItem(title: "Duck Settings…", action: #selector(contextSettings), keyEquivalent: "")
@@ -533,8 +560,9 @@ final class DuckStage: NSObject {
     @objc private func contextWander() { perform(.wander) }
     @objc private func contextFeed() { feedNearby() }
     @objc private func contextSleep() { perform(isAsleep ? .wake : .sleep) }
-    @objc private func contextSwitchStyle() {
-        prefs.duckStyle = prefs.duckStyle == .white3D ? .classicVector : .white3D
+    @objc private func contextChooseStyle(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let style = DuckStyle(rawValue: raw) else { return }
+        prefs.duckStyle = style
     }
     @objc private func contextSettings() { onOpenSettings?() }
     @objc private func contextHide() { hide() }

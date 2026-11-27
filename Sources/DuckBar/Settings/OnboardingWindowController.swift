@@ -2,7 +2,7 @@ import AppKit
 import DuckKit
 import SwiftUI
 
-/// First-launch chooser allowing the user to pick their primary (Shuba GIF) or secondary (Cozy Vector) duck.
+/// First-launch chooser allowing the user to pick Primary (Shuba Duck), Secondary (Yellow Duckling), or Ternary (3D White Duck).
 @MainActor
 final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     private let prefs: Preferences
@@ -14,7 +14,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         self.onComplete = onComplete
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 560, height: 420),
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 440),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -76,7 +76,7 @@ private struct OnboardingView: View {
             }
             .padding(.top, 4)
 
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 ForEach(DuckStyle.allCases) { style in
                     DuckStyleCard(
                         style: style,
@@ -99,7 +99,7 @@ private struct OnboardingView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.segmented)
-                    .frame(width: 280)
+                    .frame(width: 290)
                 }
 
                 Toggle("Play cute quack sounds when clicked or thrown", isOn: $prefs.soundEnabled)
@@ -124,7 +124,7 @@ private struct OnboardingView: View {
             }
         }
         .padding(22)
-        .frame(width: 560)
+        .frame(width: 720)
     }
 }
 
@@ -142,17 +142,17 @@ private struct DuckStyleCard: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(
-                            style == .white3D ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.16),
+                            style == .shubaGif ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.16),
                             in: Capsule()
                         )
-                        .foregroundStyle(style == .white3D ? Color.accentColor : .secondary)
+                        .foregroundStyle(style == .shubaGif ? Color.accentColor : .secondary)
                     Spacer()
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .foregroundStyle(isSelected ? Color.accentColor : .secondary.opacity(0.5))
                 }
 
-                DuckPreview(style: style, size: 88, speed: 1.0, personality: .energetic)
+                DuckPreview(style: style, size: 84, speed: 1.0, personality: .energetic)
                     .frame(height: 112)
                     .frame(maxWidth: .infinity)
 
@@ -166,7 +166,7 @@ private struct DuckStyleCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(14)
+            .padding(12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)

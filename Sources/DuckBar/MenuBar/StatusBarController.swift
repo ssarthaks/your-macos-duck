@@ -82,7 +82,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         flingItem.isEnabled = canAct
         wanderItem.isEnabled = canAct
         danceItem.isEnabled = canAct
-        feedItem.isEnabled = canAct
+        feedItem.isHidden = prefs.duckStyle == .shubaGif
+        feedItem.isEnabled = canAct && prefs.duckStyle != .shubaGif
         sleepItem.isEnabled = canAct
         sleepItem.title = stage.isAsleep ? "Wake Duck Up" : "Make Duck Sleep"
         for option in duckStyleItem.submenu?.items ?? [] {

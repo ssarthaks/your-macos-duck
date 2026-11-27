@@ -171,8 +171,27 @@ struct ControllerTests {
         #expect(controller.isThrown)
     }
 
-    @Test func duckStylesHavePrimaryAndSecondaryOptions() {
-        #expect(DuckStyle.allCases.first == .white3D)
-        #expect(DuckStyle.allCases.contains(.classicVector))
+    @Test func duckStylesHavePrimarySecondaryAndTernaryOptions() {
+        #expect(DuckStyle.allCases == [.shubaGif, .classicVector, .white3D])
+    }
+
+    @Test func walkOrSleepOnlyNeverEatsOrIdles() {
+        var config = DuckConfig()
+        config.walkOrSleepOnly = true
+        let controller = DuckController(
+            position: CGPoint(x: 400, y: 200),
+            minX: 50, maxX: 1200, minY: 40, maxY: 800,
+            groundY: nil, pointsPerUnit: 0.72, config: config, seed: 19
+        )
+        var seen = Set<String>()
+        run(controller, seconds: 120) { _ in seen.insert(controller.currentAnimationName) }
+        #expect(seen.contains("walk"))
+        #expect(!seen.contains("peck"))
+        #expect(!seen.contains("sit"))
+        #expect(!seen.contains("preen"))
+
+        controller.perform(.feed(atX: 900))
+        controller.perform(.feedAt(CGPoint(x: 900, y: 500)))
+        #expect(controller.pendingRequests.isEmpty)
     }
 }

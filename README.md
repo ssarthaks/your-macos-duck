@@ -12,9 +12,10 @@ brew install --cask ssarthaks/tap/duckbar
 
 ## Features
 
-- **Two Ducks to Choose From (First-Launch Picker & Settings):**
-  - **3D White Duck (Primary):** Real-time SceneKit 3D duck model with lighting, soft 3D ground shadows, 3D head turns, and expressive animations.
-  - **Cozy Duckling (Secondary):** Procedural vector duckling with smooth skeletal animation and moods.
+- **Three Ducks to Choose From (First-Launch Picker & Settings):**
+  - **Shuba Duck (Primary):** The iconic white dancing duck — keeps walking or flops down for a nap.
+  - **Yellow Duckling (Secondary):** Procedural vector duckling with smooth skeletal animation and moods.
+  - **3D White Duck (Ternary):** Real-time SceneKit 3D duck model with lighting, soft 3D ground shadows, and expressive animations.
 - **Click & Throw Physics:** Grab your duck and flick it across the screen — it tumbles mid-air, bounces off walls, ceiling, and floor, skids to a stop, and gets dizzy on hard bonks.
 - **Roam Anywhere on Screen:** Let the duck wander freely anywhere across your desktop (or keep it walking along the Dock).
 - **Funny Timepass Antics:** Poke it repeatedly for a dramatic flip-fling, double-click for a spin dance, right-click for **Fling Duck!**, **Drop a Snack**, or **Switch Duck**, and toggle synthesized quacks.
