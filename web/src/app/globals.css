@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --home-bg: #fbfbfd;
+  --home-text: #0f172a;
+  --home-text-2: #475569;
+  --home-text-3: #94a3b8;
+  --home-accent: #d97706;
+  --home-accent-hover: #b45309;
+  --home-secondary: #1e293b;
+  --home-secondary-hover: #0f172a;
+  --home-border: rgba(226, 232, 240, 0.85);
+  --home-rim: rgba(255, 255, 255, 0.96);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+  background: var(--home-bg);
+}
+
+body {
+  background:
+    radial-gradient(900px 440px at 50% -60px, rgba(217, 119, 6, 0.11), transparent 68%),
+    var(--home-bg);
+  color: var(--home-text);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter",
+    "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.font-mono-code {
+  font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+.liquid-glass {
+  background: rgba(255, 255, 255, 0.76);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 4px 24px -2px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 var(--home-rim);
+}
+
+.liquid-glass-card {
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(226, 232, 240, 0.88);
+  box-shadow:
+    0 2px 14px -2px rgba(15, 23, 42, 0.03),
+    inset 0 1px 0 var(--home-rim);
+  transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.liquid-glass-card:hover {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(217, 119, 6, 0.28);
+  box-shadow:
+    0 8px 30px -4px rgba(15, 23, 42, 0.07),
+    inset 0 1px 0 #ffffff;
+  transform: translateY(-1px);
+}
+
+.liquid-glass-dark {
+  background: rgba(15, 23, 42, 0.94);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 16px 48px -8px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.home-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  padding: 0 1.35rem;
+  border-radius: 999px;
+  font-weight: 600;
+  transition:
+    transform 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+
+.home-button:active {
+  transform: scale(0.98);
+}
+
+.home-button-primary {
+  background: var(--home-accent);
+  color: #ffffff;
+  box-shadow:
+    0 2px 10px rgba(217, 119, 6, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.home-button-primary:hover {
+  background: var(--home-accent-hover);
+  box-shadow:
+    0 4px 16px rgba(217, 119, 6, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.home-button-secondary {
+  background: var(--home-secondary);
+  color: #ffffff;
+  box-shadow:
+    0 2px 10px rgba(15, 23, 42, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.home-button-secondary:hover {
+  background: var(--home-secondary-hover);
+}
+
+.home-button-glass {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(203, 213, 225, 0.9);
+  color: #1e293b;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 #ffffff;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.home-button-glass:hover {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(148, 163, 184, 0.9);
+}
+
+:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .liquid-glass-card,
+  .home-button {
+    transition: none;
+  }
+  .liquid-glass-card:hover,
+  .home-button:active {
+    transform: none;
+  }
+}
